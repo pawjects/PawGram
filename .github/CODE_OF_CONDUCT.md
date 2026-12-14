@@ -1,20 +1,15 @@
-# Contributor Covenant Code of Conduct
+# Code of Conduct
 
-## Our Pledge
+## Pledge
 
-We as members, contributors, and leaders of PawDevs pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
+Members and maintainers of PAWJECTS are committed to keeping participation in the PawGram community respectful and harassment-free for everyone, regardless of background, identity, or experience level.
 
-We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
+## Expected Behavior
 
-## Our Standards
-
-Examples of behavior that contributes to a positive environment for our community include:
-
-- Demonstrating empathy and kindness toward other people.
-- Being respectful of differing opinions, viewpoints, and experiences.
-- Giving and gracefully accepting constructive feedback, especially regarding UI/UX modifications and MT Manager techniques.
-- Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience.
+- Be respectful and direct in technical discussions and code reviews.
+- Give and accept constructive feedback gracefully.
+- Take responsibility for mistakes and focus on what benefits the project and its users.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement by contacting the PawDevs core team.
+Report abusive or unacceptable behavior to the PAWJECTS maintainers via GitHub or the official Telegram channel.

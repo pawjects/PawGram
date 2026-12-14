@@ -1,42 +1,19 @@
-# 💡 Guide to Apply Config File in PawGram
+# Applying a Config File in PawGram
 
-Welcome to the devflags configuration setup guide for PawGram. Follow the detailed steps below to properly install and apply your custom configuration file to the app.
+This guide covers installing a custom MobileConfig override file (`mc_overrides.json`) in PawGram.
 
-## 📋 Step-by-Step Instructions
+## Steps
 
-### 1. Download the Config File
-
-First, download your desired config file and save it locally to your device. Make sure to remember which folder it was saved to (this is usually your default _Downloads_ folder).
-
-### 2. Install the Required File Manager
-
-To access the specific application data folders required for this setup, you will need a capable file manager. Head over to the **Vault** and install the **Files App**.
-
-### 3. Locate and Copy the File
-
-Open the newly installed Files App. Navigate to the folder where you saved your downloaded config file in Step 1. Select the file and **copy** it to your clipboard.
-
-### 4. Navigate to the PawGram Directory
-
-Next, tap on the hamburger menu (the three horizontal lines) within the Files App to access your storage directories. You need to navigate to PawGram's internal configuration folder by following this exact path:
-
-> `PawGram` → `data` → `files` → `mobileconfig`
-
-Once you are inside the `mobileconfig` folder, **paste** the copied configuration file.
-
-### 5. Rename the File
-
-For PawGram to successfully read and apply your new settings, the configuration file must have a very specific name.
-
-- Rename the file you just pasted to: `mc_overrides.json`
-
-> ⚠️ **Important:** If there is already an older file named `mc_overrides.json` in this folder, you must **delete the old file first** before renaming your new one. This ensures there are no duplicate files or conflicts.
-
-### 6. Apply Changes and Restart
-
-PawGram needs a completely fresh start to load the new config data into its memory.
-
-- Go to PawGram app info settings and **Force Stop** PawGram.
-- **Reopen** the application.
-
-Your custom config file is now successfully applied and ready to use!
+1. **Download the config file** to your device and note its location (typically `Downloads`).
+2. **Open a file manager** that can access Android app storage (for example, the AOSP Files app or MT Manager) and copy the downloaded config file.
+3. **Navigate to PawGram's MobileConfig directory:**
+   ```text
+   Android/data/paw.instagram.android/data/files/mobileconfig/
+   ```
+   In the AOSP Files app, this appears in the sidebar under `PawGram -> data -> files -> mobileconfig`.
+4. **Replace any existing override:**
+   - If an older `mc_overrides.json` already exists in that folder, delete it first to avoid conflicts.
+   - Paste your new config file and rename it to `mc_overrides.json`.
+5. **Force stop and relaunch:**
+   - Open **Android Settings -> Apps -> PawGram** and tap **Force Stop**.
+   - Reopen PawGram to load the new overrides into memory.

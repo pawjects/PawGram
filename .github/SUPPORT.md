@@ -1,26 +1,23 @@
 # Support
 
-Need help with PawGram? Here is how you can get support from the PawDevs team and our community:
+## Documentation
 
-## 1. Official Telegram Community
+Check the existing guides before opening an issue—most installation, clone package, and MobileConfig questions are covered here:
 
-The fastest and most reliable way to get help, ask questions, or interact with other PawGram users is through our official Telegram group. Our community and admins are highly active here.
+- [Config Apply Guide](../docs/config-apply-guide.md)
+- [Frequently Asked Questions](../docs/faq.md)
 
-- **Join the conversation:** [PawGram Official Telegram](https://t.me/pawgramapp)
+## Community
 
-## 2. Check the Documentation
+For general questions, release announcements, and troubleshooting help, join the official Telegram group:
 
-Before asking for help in the Telegram group, please ensure you have read through our provided guides. Most common questions regarding clones, emojis, and updates are already answered:
+- [t.me/pawgramapp](https://t.me/pawgramapp)
 
-- [How to apply Metaconfigs (Config Apply)](dev/ConfigApplyGuide.md)
-- [Frequently Asked Questions](docs/FAQ.md)
+## Bug Reports
 
-## 3. Submitting Bug Reports
+If you hit a reproducible issue (such as broken emoji rendering, ad-filter regressions, or crashes), open a report on [GitHub Issues](https://github.com/pawjects/PawGram/issues) and include:
 
-If you have found a reproducible bug (e.g., issues with AMOLED theming, iOS emojis not rendering, or ad-blocker failures), please open a Bug Report via the GitHub Issues tab.
-
-When submitting an issue, provide as much detail as possible, including:
-
-- Device model and OS version
-- Base app version
-- Current PawGram version
+- Device model and Android version
+- PawGram version and architecture (`arm64-v8a` or `armeabi-v7a`)
+- Base Instagram version
+- Steps to reproduce the issue

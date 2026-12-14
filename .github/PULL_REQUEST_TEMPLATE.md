@@ -1,18 +1,19 @@
-## Description
+## Summary
 
-Please include a summary of your modifications.
+Briefly describe what this pull request changes and why.
 
-## Type of change
+## Type of Change
 
 - [ ] Bug fix
-- [ ] New feature
-- [ ] Documentation update
-- [ ] Adding Metaconfig Flag
+- [ ] Feature or patch reference
+- [ ] Website update
+- [ ] Documentation or config preset
 
 ## Verification
 
-- [ ] I confirm that this change does not affect PawGram UX anyway.
+- [ ] Verified locally (describe device, Android version, or browser tested)
+- [ ] Checked affected links, paths, and formatting
 
-## Your comments (if any)
+## Notes
 
-`meow`
+Optional context, screenshots, or related issue links (`Closes #...`).

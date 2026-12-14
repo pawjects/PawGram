@@ -1,21 +1,21 @@
-# Frequently Asked Questions (FAQ)
+# Frequently Asked Questions
 
-### Can I use PawGram alongside the official Instagram app?
+### Can I run PawGram alongside the official Instagram app?
 
-Yes. PawGram is built as a clone. We manually modify the package name (`paw.instagram.android`), which isolates its data and installation from the official app. You can safely run both on the same device.
+Yes. PawGram uses an isolated clone package name (`paw.instagram.android`), so its installation and local app data stay separate from stock Instagram (`com.instagram.android`).
 
-### I'm seeing an "App is outdated" popup. What do I do?
+### Why am I seeing an "App is outdated" prompt?
 
-You shouldn't! PawGram includes a specific modification that bypasses the base outdated popup. If you are seeing this, ensure you have downloaded the latest OTA update via our in-app updater.
+PawGram patches out the Alpha expiration prompt. If the dialog appears, update to a newer build from the [download page](https://pawgram-meow.vercel.app/#download) or Telegram channel.
 
-### How do I access the hidden Alpha features?
+### How do I open Developer Options and MobileConfig flags?
 
-PawGram unlocks Instagram's Developer Options by default. You can access the Developer Options page and Metaconfig Flags by long pressing the Home Icon (🏠) in Instagram's navigation bar. To easily enable features, you can drop our readymade `mc_overrides.json` file into `/paw.instagram.android/data/files/metaconfig/`. Please refer to `dev/ConfigApplyGuide.md` for full instructions.
+Long-press the **Home** tab in Instagram's navigation bar to open Meta's internal Developer Options menu. To apply a preset config file (`mc_overrides.json`), place it in `Android/data/paw.instagram.android/data/files/mobileconfig/` and force-stop the app. See [config-apply-guide.md](config-apply-guide.md) for full steps.
 
-### Why do some emojis look different?
+### Why do emojis look like iOS emojis?
 
-We replaced Instagram's default `IGBetaUIv9_Regular.ttf` file in resources with custom iOS Emojis. This gives PawGram a native, clean Apple Coloe Emoji experience across the timeline and direct messages.
+PawGram replaces Instagram's bundled `IGBetaUIv9_Regular.ttf` font asset with Apple Color Emoji glyphs so iOS-style emojis render natively across feeds, stories, and direct messages without root access.
 
-### Will I get banned for using this?
+### Can using PawGram cause an account ban?
 
-PawGram focuses exclusively on client-side UI modifications (AMOLED theming, ad-blocking, layout refinements). We do not provide features that spam the API or automate actions. However, using any modified client always carries a theoretical risk. Use at your own discretion.
+PawGram only applies client-side modifications (ad removal, iOS emoji assets, dark UI tweaks, and unlocked local config flags) and does not include automation or API-spamming tools. Even so, using any unofficial client carries inherent risk—use at your own discretion.
