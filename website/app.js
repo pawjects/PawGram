@@ -4,7 +4,6 @@ const navItems = [
   { id: "features", icon: "fa-star", label: "Features" },
   { id: "wiki", icon: "fa-book-open", label: "Wiki" },
   { id: "download", icon: "fa-download", label: "Download" },
-  { id: "about-devs", icon: "fa-users", label: "About Devs" },
 ];
 
 const pages = {
@@ -46,7 +45,7 @@ const pages = {
             <p>Follow releases, feature announcements, and improvements from the core team.</p>
             <div class="btn-group btn-group-icons">
                 <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary btn-icon-only" aria-label="Join Channel" title="Join Channel"><i class="fa-brands fa-telegram" aria-hidden="true"></i></a>
-                <a href="#about-devs" class="btn btn-secondary btn-icon-only" aria-label="Meet PAWJECTS" title="Meet PAWJECTS"><i class="fa-solid fa-users" aria-hidden="true"></i></a>
+                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary btn-icon-only" aria-label="GitHub Repository" title="GitHub Repository"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
             </div>
         </section>
     `,
@@ -140,70 +139,67 @@ const pages = {
             <a href="#features" class="btn btn-primary"><i class="fa-solid fa-star"></i> Review Features</a>
         </section>
     `,
-  "about-devs": `
-        <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-users"></i> PAWJECTS Team</div>
-            <h1>Community-first development<br>by <span>PAWJECTS.</span></h1>
-            <p>PawGram is built and maintained by a contributor-driven team focused on quality Android experiences.</p>
-        </header>
-        <section class="features">
-            <h2 class="section-title fade-up">About the developers</h2>
-            <div class="grid">
-                <div class="card fade-up" style="transition-delay:.05s">
-                    <div class="card-icon"><i class="fa-solid fa-bullseye"></i></div>
-                    <h3>Mission</h3>
-                    <p>Deliver a polished, stable, and accessible Instagram client experience for Android users.</p>
-                </div>
-                <div class="card fade-up" style="transition-delay:.10s">
-                    <div class="card-icon"><i class="fa-solid fa-code"></i></div>
-                    <h3>Engineering Approach</h3>
-                    <p>Iterative releases, practical performance tuning, and user-led validation before broad rollouts.</p>
-                </div>
-                <div class="card fade-up" style="transition-delay:.15s">
-                    <div class="card-icon"><i class="fa-solid fa-comments"></i></div>
-                    <h3>Open Feedback Loop</h3>
-                    <p>Bug reports and ideas from the community are directly reflected in upcoming updates.</p>
-                </div>
-            </div>
-        </section>
-        <section class="community fade-up">
-            <h2>Connect with PAWJECTS</h2>
-            <p>Join the team spaces for support, announcements, and collaboration.</p>
-            <div class="btn-group">
-                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary"><i class="fa-brands fa-telegram"></i> PawGram Community </a>
-                <a href="https://pawjects.github.io/" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-globe"></i> Official Site</a>
-            </div>
-        </section>
-    `,
 };
 
 // --- UI Components Generation ---
 function renderNav(activeId) {
-  const bottomTabs = navItems
+  const desktopLinks = navItems
     .map((item) => {
       const isActive = item.id === activeId;
       return `
-        <a href="#${item.id}" class="bottom-nav-item${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
-            <span class="bottom-nav-icon"><i class="fa-solid ${item.icon}" aria-hidden="true"></i></span>
-            <span class="bottom-nav-label">${item.label}</span>
+        <a href="#${item.id}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
+            ${item.label}
+        </a>`;
+    })
+    .join("");
+
+  const mobileLinks = navItems
+    .map((item) => {
+      const isActive = item.id === activeId;
+      return `
+        <a href="#${item.id}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
+            <i class="fa-solid ${item.icon}" aria-hidden="true"></i>
+            <span>${item.label}</span>
         </a>`;
     })
     .join("");
 
   return `
     <header class="top-nav">
-        <a class="logo" href="#home" aria-label="PawGram Home">
-            <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--ig-gradient); box-shadow: 0 10px 30px rgba(131, 58, 180, 0.32);">
-                <i class="fa-solid fa-paw" style="color: #fff; font-size: 1.2rem;"></i>
-            </div>
-            PawGram
-        </a>
-    </header>
-    <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
-        <div class="bottom-nav-list">
-            ${bottomTabs}
+        <div class="top-nav-inner">
+            <a class="logo" href="#home" aria-label="PawGram Home">
+                <span class="logo-mark" aria-hidden="true">
+                    <i class="fa-solid fa-paw"></i>
+                </span>
+                <span>PawGram</span>
+            </a>
+            <nav class="nav-links" aria-label="Primary navigation">
+                ${desktopLinks}
+            </nav>
+            <button
+                type="button"
+                class="nav-toggle"
+                id="navToggle"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+                aria-controls="mobileDrawer"
+            >
+                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+            </button>
         </div>
-    </nav>
+    </header>
+    <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
+        <div class="mobile-drawer-head">
+            <span class="mobile-drawer-title">Menu</span>
+            <button type="button" class="mobile-drawer-close" id="mobileDrawerClose" aria-label="Close navigation menu">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer-nav">
+            ${mobileLinks}
+        </nav>
+    </aside>
     `;
 }
 
@@ -800,7 +796,7 @@ const wikiCategories = {
     name: "PawGram X",
     icon: "fa-solid fa-spider",
     badge: "Experimental Edition",
-    color: "#b89fff",
+    color: "var(--accent)",
     tagline:
       "The bleeding-edge testbed with Ghost modes and advanced MetaConfig flags.",
     description:
@@ -1073,53 +1069,53 @@ function renderComparisonTableHtml() {
   return `
     <div class="card fade-up" style="overflow-x: auto; padding: 0; border-radius: var(--r-card);">
         <table style="width: 100%; min-width: 600px; border-collapse: collapse; text-align: center;">
-            <thead style="background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid var(--border);">
+            <thead style="background: var(--bg); border-bottom: 1px solid var(--border);">
                 <tr>
-                    <th style="padding: 20px 24px; text-align: left; font-family: 'Syne', sans-serif; font-size: 1.1rem; color: #fff;">Feature</th>
-                    <th style="padding: 20px 24px; font-family: 'Syne', sans-serif; font-size: 1.1rem; color: #fff;"><i class="fa-solid fa-paw" style="color: var(--ig-orange);"></i> PawGram</th>
-                    <th style="padding: 20px 24px; font-family: 'Syne', sans-serif; font-size: 1.1rem; color: #fff;"><i class="fa-solid fa-spider" style="color: #b89fff;"></i> PawGram X</th>
+                    <th style="padding: 16px 20px; text-align: left; font-size: 0.95rem; color: var(--text);">Feature</th>
+                    <th style="padding: 16px 20px; font-size: 0.95rem; color: var(--text);"><i class="fa-solid fa-paw" style="color: var(--accent);"></i> PawGram</th>
+                    <th style="padding: 16px 20px; font-size: 0.95rem; color: var(--text);"><i class="fa-solid fa-spider" style="color: var(--accent);"></i> PawGram X</th>
                 </tr>
             </thead>
-            <tbody style="font-size: 0.95rem;">
+            <tbody style="font-size: 0.92rem;">
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Ads Removed</td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Ads Removed</td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options</td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options</td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Clone Builds & iOS Emojis</td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Clone Builds & iOS Emojis</td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">MetaConfig Experiments</td>
-                    <td style="padding: 18px 24px; color: var(--muted);">—</td>
-                    <td style="padding: 18px 24px; color: #b89fff;"><i class="fa-solid fa-flask"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">MetaConfig Experiments</td>
+                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
+                    <td style="padding: 14px 20px; color: var(--accent);"><i class="fa-solid fa-flask"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Ghost DM & Story View</td>
-                    <td style="padding: 18px 24px; color: var(--muted);">—</td>
-                    <td style="padding: 18px 24px; color: #b89fff;"><i class="fa-solid fa-ghost"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Ghost DM & Story View</td>
+                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
+                    <td style="padding: 14px 20px; color: var(--accent);"><i class="fa-solid fa-ghost"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Premium Story Fonts</td>
-                    <td style="padding: 18px 24px; color: var(--muted);">—</td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Premium Story Fonts</td>
+                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Config Import / Export</td>
-                    <td style="padding: 18px 24px; color: var(--muted);">—</td>
-                    <td style="padding: 18px 24px; color: #66e59c;"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Config Import / Export</td>
+                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
+                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr>
-                    <td style="padding: 18px 24px; text-align: left; color: var(--muted); font-weight: 500;">Update Cycle</td>
-                    <td style="padding: 18px 24px; color: #fff; font-weight: 600;">Weekly</td>
-                    <td style="padding: 18px 24px; color: #fff; font-weight: 600;">Monthly</td>
+                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Update Cycle</td>
+                    <td style="padding: 14px 20px; color: var(--text); font-weight: 600;">Weekly</td>
+                    <td style="padding: 14px 20px; color: var(--text); font-weight: 600;">Monthly</td>
                 </tr>
             </tbody>
         </table>
@@ -1314,7 +1310,7 @@ function renderWikiHub() {
       (art, index) => `
         <a href="#wiki/x/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
-            <div class="card-icon" style="color: #b89fff; background: rgba(131, 58, 180, 0.14);"><i class="${art.icon}"></i></div>
+            <div class="card-icon"><i class="${art.icon}"></i></div>
             <h3>${escapeHtml(art.title)}</h3>
             <p>${escapeHtml(art.shortDesc)}</p>
           </div>
@@ -1383,9 +1379,49 @@ function renderWikiHub() {
 }
 
 // --- Event Initialization & Observers ---
+function setMobileDrawerOpen(open) {
+  const drawer = document.getElementById("mobileDrawer");
+  const backdrop = document.getElementById("mobileDrawerBackdrop");
+  const toggle = document.getElementById("navToggle");
+  if (!drawer || !backdrop || !toggle) return;
+
+  drawer.classList.toggle("open", open);
+  backdrop.classList.toggle("open", open);
+  document.body.classList.toggle("drawer-open", open);
+  drawer.setAttribute("aria-hidden", String(!open));
+  backdrop.setAttribute("aria-hidden", String(!open));
+  toggle.setAttribute("aria-expanded", String(open));
+}
+
 function initGlobalEvents() {
   const progressBar = document.getElementById("scrollProgress");
   const scrollTopBtn = document.getElementById("scrollTop");
+  const navToggle = document.getElementById("navToggle");
+  const drawerClose = document.getElementById("mobileDrawerClose");
+  const drawerBackdrop = document.getElementById("mobileDrawerBackdrop");
+  const drawer = document.getElementById("mobileDrawer");
+
+  // Mobile Hamburger Menu Logic
+  if (navToggle) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = drawer && drawer.classList.contains("open");
+      setMobileDrawerOpen(!isOpen);
+    });
+  }
+  if (drawerClose) {
+    drawerClose.addEventListener("click", () => setMobileDrawerOpen(false));
+  }
+  if (drawerBackdrop) {
+    drawerBackdrop.addEventListener("click", () => setMobileDrawerOpen(false));
+  }
+  if (drawer) {
+    drawer.querySelectorAll(".nav-link").forEach((link) => {
+      link.addEventListener("click", () => setMobileDrawerOpen(false));
+    });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMobileDrawerOpen(false);
+  });
 
   // Scroll Logic
   window.addEventListener(
@@ -1441,7 +1477,7 @@ function updateNavActiveState(fullHash) {
   const parts = fullHash.split("/").filter(Boolean);
   const root = parts[0] || "home";
 
-  document.querySelectorAll(".bottom-nav-item").forEach((link) => {
+  document.querySelectorAll(".nav-link").forEach((link) => {
     const href = link.getAttribute("href");
     const isActive = href === `#${root}` || href === `#${fullHash}`;
     link.classList.toggle("active", isActive);
@@ -1474,7 +1510,6 @@ function updateNavActiveState(fullHash) {
     home: "Home",
     features: "Features",
     download: "Download",
-    "about-devs": "About Devs",
   };
   document.title = `PawGram - ${titleMap[root] || "Home"}`;
 }
@@ -1491,6 +1526,7 @@ function router() {
     initGlobalEvents();
   }
   updateNavActiveState(fullHash);
+  setMobileDrawerOpen(false);
 
   // Determine active view content
   let content = "";

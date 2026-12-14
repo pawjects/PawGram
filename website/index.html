@@ -3,16 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0b0c" />
     <meta
       name="description"
-      content="PawGram brings the refined iOS Instagram experience to Android with premium visuals and smooth performance."
+      content="PawGram brings the refined iOS Instagram experience to Android with clean visuals and smooth performance."
     />
     <title>PawGram</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link
@@ -24,19 +25,13 @@
   <body>
     <div id="scrollProgress" aria-hidden="true"></div>
 
-    <div class="bg-orbs" aria-hidden="true">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
-    </div>
-
     <!-- UI rendered by JavaScript -->
     <div id="nav-container"></div>
     <main id="app-content"></main>
     <div id="footer-container"></div>
 
-    <button id="scrollTop" aria-label="Scroll to top">
-      <i class="fa-solid fa-arrow-up"></i>
+    <button id="scrollTop" type="button" aria-label="Scroll to top">
+      <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
     </button>
 
     <script src="app.js"></script>
