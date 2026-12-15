@@ -1,0 +1,353 @@
+name: Sync Private Forum Topic APKs to Releases
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      message_ids:
+        description: 'Optional comma-separated message IDs inside the topic to sync immediately, e.g., 46,47. Leave blank for auto-sync.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forum-topic-to-releases
+  cancel-in-progress: false
+
+jobs:
+  sync-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Telethon and cryptg
+        run: |
+          python -m pip install --upgrade pip
+          pip install telethon cryptg
+
+      - name: Fetch new APKs from Telegram forum topic
+        id: fetch
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_TOPIC_ID: ${{ secrets.TG_TOPIC_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          MANUAL_IDS: ${{ inputs.message_ids }}
+        run: |
+          python - <<'PYEOF'
+          import asyncio
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.request
+          from typing import Optional
+
+          from telethon import TelegramClient
+          from telethon.tl.types import DocumentAttributeFilename
+
+
+          TAG_PATTERN = re.compile(r"^v(\d+)\.0$")
+
+
+          def write_github_output(values: dict[str, str]) -> None:
+              output_path = os.environ.get("GITHUB_OUTPUT")
+              if not output_path:
+                  for key, val in values.items():
+                      print(f"GITHUB_OUTPUT: {key}={val}")
+                  return
+              with open(output_path, "a", encoding="utf-8") as fh:
+                  for key, val in values.items():
+                      fh.write(f"{key}={val}\n")
+
+
+          def require_env(name: str) -> str:
+              value = os.environ.get(name, "").strip()
+              if not value:
+                  raise RuntimeError(f"Missing required environment variable: {name}")
+              return value
+
+
+          def normalize_chat_id(raw_chat_id: str) -> int | str:
+              cleaned = raw_chat_id.strip()
+              if cleaned.lstrip("-").isdigit():
+                  chat_id = int(cleaned)
+                  if chat_id > 0:
+                      return int(f"-100{chat_id}")
+                  return chat_id
+              return cleaned.lstrip("@")
+
+
+          def belongs_to_topic(msg, topic_id: int) -> bool:
+              if msg is None:
+                  return False
+              if getattr(msg, "id", None) == topic_id:
+                  return True
+              reply_to = getattr(msg, "reply_to", None)
+              if reply_to is None:
+                  return False
+              if getattr(reply_to, "reply_to_top_id", None) == topic_id:
+                  return True
+              if getattr(reply_to, "reply_to_msg_id", None) == topic_id:
+                  return True
+              return False
+
+
+          def get_apk_filename(msg) -> Optional[str]:
+              document = getattr(msg, "document", None)
+              if document is None:
+                  return None
+              raw_name = None
+              for attr in getattr(document, "attributes", None) or []:
+                  if isinstance(attr, DocumentAttributeFilename) and getattr(attr, "file_name", None):
+                      raw_name = attr.file_name
+                      break
+              if not raw_name and getattr(msg, "file", None) is not None:
+                  raw_name = msg.file.name
+              if raw_name and raw_name.lower().endswith(".apk"):
+                  return raw_name
+              return None
+
+
+          def sanitize_filename(raw_name: str) -> str:
+              base_name = os.path.basename(raw_name.replace("\\", "/"))
+              safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", base_name).lstrip(".")
+              if not safe_name or not safe_name.lower().endswith(".apk"):
+                  raise ValueError(f"Invalid APK filename after sanitization: {raw_name!r}")
+              return safe_name
+
+
+          def fetch_github_releases(repo: str, token: str) -> list[dict]:
+              releases: list[dict] = []
+              page = 1
+              while True:
+                  url = f"https://api.github.com/repos/{repo}/releases?per_page=100"
+                  if page > 1:
+                      url = f"{url}&page={page}"
+                  req = urllib.request.Request(
+                      url,
+                      headers={
+                          "Authorization": f"Bearer {token}",
+                          "Accept": "application/vnd.github+json",
+                          "X-GitHub-Api-Version": "2022-11-28",
+                          "User-Agent": "pawgram-forum-topic-to-releases",
+                      },
+                      method="GET",
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          batch = json.loads(resp.read().decode("utf-8"))
+                  except urllib.error.HTTPError as exc:
+                      body = exc.read().decode("utf-8", errors="replace")
+                      raise RuntimeError(
+                          f"GitHub API error ({exc.code}) querying releases: {body}"
+                      ) from exc
+                  if not isinstance(batch, list):
+                      raise RuntimeError("Unexpected GitHub Releases API response format.")
+                  releases.extend(batch)
+                  if len(batch) < 100:
+                      break
+                  page += 1
+              return releases
+
+
+          def select_release_tag(
+              releases: list[dict],
+              new_file_count: int,
+              pending_names: list[str],
+              reusing_existing: bool,
+          ) -> str:
+              versioned: list[tuple[int, str, list[str]]] = []
+              for rel in releases:
+                  tag = str(rel.get("tag_name") or "").strip()
+                  match = TAG_PATTERN.match(tag)
+                  if not match:
+                      continue
+                  num = int(match.group(1))
+                  asset_names = [
+                      str(asset.get("name") or "")
+                      for asset in (rel.get("assets") or [])
+                      if asset.get("name")
+                  ]
+                  versioned.append((num, tag, asset_names))
+
+              if not versioned:
+                  return "v1.0"
+
+              if reusing_existing:
+                  matching_tags = [
+                      (num, tag)
+                      for num, tag, asset_names in versioned
+                      if any(name in asset_names for name in pending_names)
+                  ]
+                  if matching_tags:
+                      matching_tags.sort(key=lambda item: item[0], reverse=True)
+                      return matching_tags[0][1]
+
+              versioned.sort(key=lambda item: item[0], reverse=True)
+              max_num, latest_tag, latest_assets = versioned[0]
+
+              if len(latest_assets) < 2 and new_file_count == 1:
+                  return latest_tag
+
+              return f"v{max_num + 1}.0"
+
+
+          async def main() -> None:
+              api_id = int(require_env("TG_API_ID"))
+              api_hash = require_env("TG_API_HASH")
+              bot_token = require_env("TG_BOT_TOKEN")
+              chat_id = normalize_chat_id(require_env("TG_CHAT_ID"))
+              topic_id = int(require_env("TG_TOPIC_ID"))
+              github_token = require_env("GITHUB_TOKEN")
+              github_repo = require_env("GITHUB_REPOSITORY")
+              manual_ids_raw = os.environ.get("MANUAL_IDS", "").strip()
+              manual_mode = bool(manual_ids_raw)
+
+              client = TelegramClient("bot_session", api_id, api_hash)
+              await client.start(bot_token=bot_token)
+
+              try:
+                  entity = await client.get_entity(chat_id)
+
+                  if manual_mode:
+                      parsed_ids = [
+                          int(part.strip())
+                          for part in manual_ids_raw.split(",")
+                          if part.strip()
+                      ]
+                      if not parsed_ids:
+                          raise ValueError("MANUAL_IDS contained no valid message IDs.")
+                      fetched = await client.get_messages(entity, ids=parsed_ids)
+                      raw_messages = fetched if isinstance(fetched, list) else [fetched]
+                      messages = [msg for msg in raw_messages if msg is not None]
+                  else:
+                      fetched = await client.get_messages(
+                          entity,
+                          reply_to=topic_id,
+                          limit=20,
+                      )
+                      messages = [msg for msg in fetched if belongs_to_topic(msg, topic_id)]
+
+                  apk_messages = [
+                      (msg, get_apk_filename(msg))
+                      for msg in messages
+                  ]
+                  apk_messages = [
+                      (msg, name) for msg, name in apk_messages if name is not None
+                  ]
+
+                  if not apk_messages:
+                      print("No APK messages found in target topic.")
+                      write_github_output({"has_files": "false"})
+                      return
+
+                  if manual_mode:
+                      selected = list(apk_messages)
+                  else:
+                      apk_messages.sort(key=lambda item: item[0].id, reverse=True)
+                      newest_msg = apk_messages[0][0]
+                      newest_group_id = getattr(newest_msg, "grouped_id", None)
+                      if newest_group_id is not None:
+                          selected = [
+                              item
+                              for item in apk_messages
+                              if getattr(item[0], "grouped_id", None) == newest_group_id
+                          ]
+                      else:
+                          selected = apk_messages[:2]
+
+                  selected.sort(key=lambda item: item[0].id)
+
+                  # Deduplicate sanitized filenames within the batch, keeping the newer message
+                  deduped_by_name: dict[str, tuple[object, str]] = {}
+                  for msg, raw_name in selected:
+                      safe_name = sanitize_filename(raw_name)
+                      deduped_by_name[safe_name] = (msg, safe_name)
+                  candidates = sorted(
+                      deduped_by_name.values(),
+                      key=lambda item: item[0].id,
+                  )
+
+                  releases = fetch_github_releases(github_repo, github_token)
+                  existing_assets: set[str] = set()
+                  for rel in releases:
+                      for asset in rel.get("assets") or []:
+                          asset_name = asset.get("name")
+                          if asset_name:
+                              existing_assets.add(str(asset_name))
+
+                  new_candidates = [
+                      item for item in candidates if item[1] not in existing_assets
+                  ]
+
+                  reusing_existing = False
+                  if not new_candidates:
+                      if not manual_mode:
+                          print("All latest APK files already exist in GitHub Releases.")
+                          write_github_output({"has_files": "false"})
+                          return
+                      print(
+                          "MANUAL_IDS specified and all matching APKs already exist; "
+                          "re-downloading to overwrite release assets."
+                      )
+                      pending = candidates
+                      reusing_existing = True
+                  else:
+                      pending = new_candidates
+
+                  tag_name = select_release_tag(
+                      releases=releases,
+                      new_file_count=len(pending),
+                      pending_names=[name for _, name in pending],
+                      reusing_existing=reusing_existing,
+                  )
+
+                  os.makedirs("apks", exist_ok=True)
+                  for msg, safe_name in pending:
+                      dest = os.path.join("apks", safe_name)
+                      print(f"Downloading message {msg.id} -> {dest}")
+                      saved_path = await msg.download_media(file=dest)
+                      if not saved_path or not os.path.isfile(saved_path):
+                          raise RuntimeError(
+                              f"Download failed for message {msg.id} ({safe_name})."
+                          )
+                      file_size = os.path.getsize(saved_path)
+                      if file_size <= 0:
+                          raise RuntimeError(
+                              f"Downloaded file {saved_path} is empty (0 bytes)."
+                          )
+                      print(f"Verified {saved_path} ({file_size:,} bytes)")
+
+                  print(f"Prepared {len(pending)} APK(s) for release tag {tag_name}.")
+                  write_github_output({
+                      "has_files": "true",
+                      "tag_name": tag_name,
+                  })
+              finally:
+                  await client.disconnect()
+
+
+          if __name__ == "__main__":
+              asyncio.run(main())
+          PYEOF
+
+      - name: Create GitHub Release and upload APKs
+        if: steps.fetch.outputs.has_files == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.fetch.outputs.tag_name }}
+          name: ${{ steps.fetch.outputs.tag_name }}
+          body: ""
+          overwrite_files: true
+          files: apks/*.apk
