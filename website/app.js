@@ -6,95 +6,159 @@ const navItems = [
   { id: "download", icon: "fa-download", label: "Download" },
 ];
 
+function renderReleaseTracksSection(compact = false) {
+  return `
+    <div class="tracks-grid">
+      <article class="track-card fade-up">
+        <div class="track-head">
+          <div class="track-title-row">
+            <h3><i class="fa-solid fa-bolt" aria-hidden="true"></i> PawGram CI (Unclone)</h3>
+          </div>
+          <div class="track-tags">
+            <span class="track-tag track-tag-accent">Frequent CI Updates</span>
+            <span class="track-tag">Unclone Only</span>
+          </div>
+        </div>
+        <p class="track-desc">Fast, minimal automated builds tracking the latest Instagram base via CI.</p>
+        <ul class="track-list">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Regular automated base updates</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Developer Options unlocked</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Document Provider injected (unlocked config import/export folder)</span></li>
+        </ul>
+        <div class="track-note" role="note">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span><strong>Temporary notice:</strong> iOS emojis and Clone builds are temporarily disabled in CI builds to keep the automated patcher fast and stable, and will return once the patcher stabilizes.</span>
+        </div>
+        ${
+          compact
+            ? `<div class="track-actions">
+                <a href="https://github.com/pawjects/PawGram/releases" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> CI Releases</a>
+                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> @pawgramapp</a>
+              </div>`
+            : `<div class="track-actions">
+                <a href="#download" class="btn btn-secondary"><i class="fa-solid fa-download"></i> View CI Builds</a>
+                <a href="#wiki/guides/config-guide" class="btn btn-secondary"><i class="fa-solid fa-file-code"></i> Config Guide</a>
+              </div>`
+        }
+      </article>
+
+      <article class="track-card track-card-featured fade-up">
+        <div class="track-head">
+          <div class="track-title-row">
+            <h3><i class="fa-solid fa-paw" aria-hidden="true"></i> PawGram X</h3>
+          </div>
+          <div class="track-tags">
+            <span class="track-tag track-tag-accent">Full Feature Build</span>
+            <span class="track-tag">Clone &amp; Unclone</span>
+          </div>
+        </div>
+        <p class="track-desc">Continues receiving regular updates with the full PawGram feature set intact.</p>
+        <ul class="track-list">
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Ad removal across feed, stories, and reels</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Ghost Mode (private story views, DMs, and typing status)</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Material icons and native iOS emojis</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Clone and Unclone package options</span></li>
+        </ul>
+        ${
+          compact
+            ? `<div class="track-actions">
+                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice"><i class="fa-solid fa-download"></i> Latest APK Below</button>
+                <a href="#wiki/comparison/matrix" class="btn btn-secondary"><i class="fa-solid fa-table-columns"></i> Compare</a>
+              </div>`
+            : `<div class="track-actions">
+                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download PawGram X</a>
+                <a href="#wiki/comparison/matrix" class="btn btn-secondary"><i class="fa-solid fa-table-columns"></i> Compare Tracks</a>
+              </div>`
+        }
+      </article>
+    </div>
+  `;
+}
+
 const pages = {
   home: `
         <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-paw"></i> Android Client</div>
-            <h1>The iOS Instagram<br><span>Experience.</span> Built for Android.</h1>
-            <p>Elevate your social feed. PawGram is a performance-first client bringing refined aesthetics, buttery-smooth animations, and native rendering right to your Android device.</p>
+            <div class="hero-badge"><i class="fa-solid fa-paw"></i> Android Instagram Client · Dual Release Tracks</div>
+            <h1>Clean Instagram for Android.<br><span>PawGram CI</span> &amp; PawGram X.</h1>
+            <p>Choose fast, automated unclone builds with unlocked config access via PawGram CI, or get the full feature set—ad removal, Ghost Mode, Material icons, and iOS emojis—on PawGram X.</p>
             <div class="btn-group">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Get Latest Release</a>
-                <a href="#features" class="btn btn-secondary"><i class="fa-solid fa-star"></i> Explore Features</a>
+                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download Builds</a>
+                <a href="#features" class="btn btn-secondary"><i class="fa-solid fa-sliders"></i> Compare Features</a>
             </div>
         </header>
-        <section class="features">
-            <h2 class="section-title fade-up">PawGram in one glance</h2>
-            <div class="grid">
-                <div class="card fade-up" style="transition-delay:.05s">
-                    <div class="card-icon"><i class="fa-solid fa-palette"></i></div>
-                    <h3>Refined Aesthetics</h3>
-                    <p>Premium visual polish inspired by iOS, tuned for modern Android form factors.</p>
-                </div>
-                <div class="card fade-up" style="transition-delay:.10s">
-                    <div class="card-icon"><i class="fa-solid fa-bolt"></i></div>
-                    <h3>High Performance</h3>
-                    <p>Fast feeds, smooth transitions, and efficient resource use across devices.</p>
-                </div>
-                <div class="card fade-up" style="transition-delay:.15s">
-                    <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3>Stable Daily Use</h3>
-                    <p>Reliability-focused updates shaped by active users and real-world testing.</p>
-                </div>
+        <section class="features" id="release-tracks">
+            <div class="section-head fade-up">
+                <h2 class="section-title">Release Tracks</h2>
+                <p class="section-sub">Two focused build channels so you can pick frequent automated base updates or the complete daily-driver feature set.</p>
             </div>
-            <div class="btn-group fade-up">
-                <a href="#features" class="btn btn-primary"><i class="fa-solid fa-arrow-right"></i> See all Features</a>
-            </div>
+            ${renderReleaseTracksSection(false)}
         </section>
         <section class="community fade-up">
-            <h2>Built with the community.<br>Maintained by PAWJECTS.</h2>
-            <p>Follow releases, feature announcements, and improvements from the core team.</p>
-            <div class="btn-group btn-group-icons">
-                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary btn-icon-only" aria-label="Join Channel" title="Join Channel"><i class="fa-brands fa-telegram" aria-hidden="true"></i></a>
-                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary btn-icon-only" aria-label="GitHub Repository" title="GitHub Repository"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+            <h2>Community &amp; PawDownloader</h2>
+            <p>Follow CI and PawGram X releases on Telegram at <strong>@pawgramapp</strong>, or save reels and posts directly with the companion PawDownloader bot.</p>
+            <div class="btn-group">
+                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Join @pawgramapp</a>
+                <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> PawDownloader Bot</a>
+                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
             </div>
         </section>
     `,
   features: `
         <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-star"></i> Feature Highlights</div>
-            <h1>Everything that makes<br><span>PawGram</span> feel premium.</h1>
-            <p>Every feature is tuned for visual consistency, speed, and stability across Android devices.</p>
+            <div class="hero-badge"><i class="fa-solid fa-sliders"></i> Dual Track Capabilities</div>
+            <h1>Built for speed and control.<br><span>CI</span> or full <span>X</span>.</h1>
+            <p>Every modification targets practical Android usability across both PawGram CI (Unclone) and PawGram X.</p>
         </header>
         <section class="features">
-            <h2 class="section-title fade-up">Why choose PawGram?</h2>
+            <div class="section-head fade-up">
+                <h2 class="section-title">Release Tracks Overview</h2>
+                <p class="section-sub">Pick the build track that fits how you use Instagram.</p>
+            </div>
+            ${renderReleaseTracksSection(false)}
+        </section>
+        <section class="features">
+            <div class="section-head fade-up">
+                <h2 class="section-title">Core Capabilities</h2>
+                <p class="section-sub">Practical client modifications without background trackers or root requirements.</p>
+            </div>
             <div class="grid">
-                <div class="card fade-up" style="transition-delay:.05s">
-                    <div class="card-icon"><i class="fa-solid fa-palette"></i></div>
-                    <h3>Refined Aesthetics</h3>
-                    <p>Enjoy the premium look and feel of iOS, optimized beautifully and cleanly for your Android screen.</p>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-solid fa-ban"></i></div>
+                    <h3>Ad-Free Browsing (PawGram X)</h3>
+                    <p>Strips sponsored feed cards, interrupting story ads, and promoted reels natively.</p>
                 </div>
-                <div class="card fade-up" style="transition-delay:.10s">
-                    <div class="card-icon"><i class="fa-solid fa-bolt"></i></div>
-                    <h3>Lightning Fast</h3>
-                    <p>Rewritten resource handling means smoother scrolling, faster loading, and zero lag when browsing your feed.</p>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-solid fa-eye-slash"></i></div>
+                    <h3>Ghost Mode (PawGram X)</h3>
+                    <p>Watch stories, read DMs, and hide typing status privately without sending receipts.</p>
                 </div>
-                <div class="card fade-up" style="transition-delay:.15s">
+                <div class="card fade-up">
                     <div class="card-icon"><i class="fa-solid fa-face-smile"></i></div>
-                    <h3>Native iOS Emojis</h3>
-                    <p>Express yourself exactly how you want. Built-in rendering ensures your emojis look perfectly consistent.</p>
+                    <h3>iOS Emojis &amp; Material Icons</h3>
+                    <p>Apple Color Emoji rendering and clean Material icons on PawGram X (temporarily paused on CI while the patcher stabilizes).</p>
                 </div>
-                <div class="card fade-up" style="transition-delay:.20s">
-                    <div class="card-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <h3>Rock-Solid Stability</h3>
-                    <p>Say goodbye to unexpected crashes. Under-the-hood adjustments provide a seamless daily experience.</p>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-solid fa-folder-open"></i></div>
+                    <h3>Developer Options &amp; Config Access</h3>
+                    <p>Unlocked Developer Options and Document Provider support for importing and exporting MobileConfig backups on both CI and X.</p>
                 </div>
-                <div class="card fade-up" style="transition-delay:.25s">
+                <div class="card fade-up">
                     <div class="card-icon"><i class="fa-solid fa-mobile-screen"></i></div>
-                    <h3>Universal Compatibility</h3>
-                    <p>Engineered to run flawlessly on both legacy and modern hardware, supporting 32-bit and 64-bit architectures.</p>
+                    <h3>Clone &amp; Unclone Packaging</h3>
+                    <p>PawGram CI ships as Unclone only for fast automated builds; PawGram X supports both Clone and Unclone installs.</p>
                 </div>
-                <div class="card fade-up" style="transition-delay:.30s">
-                    <div class="card-icon"><i class="fa-solid fa-rotate"></i></div>
-                    <h3>Community-Driven</h3>
-                    <p>Continuous updates and improvements guided directly by active community feedback and testing.</p>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-brands fa-telegram"></i></div>
+                    <h3>PawDownloader Integration</h3>
+                    <p>Save posts, carousels, and reels cleanly through the companion PawDownloader Telegram bot.</p>
                 </div>
             </div>
         </section>
         <section class="community fade-up">
-            <h2>Ready to try these features?</h2>
-            <p>Install the latest release and stay connected with updates from the team.</p>
+            <h2>Ready to install?</h2>
+            <p>Head to the Download Hub to grab PawGram CI (Unclone) or PawGram X builds.</p>
             <div class="btn-group">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download PawGram</a>
+                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Open Download Hub</a>
                 <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> View Source</a>
             </div>
         </section>
@@ -105,38 +169,59 @@ const pages = {
   download: `
         <header class="hero fade-up">
             <div class="hero-badge"><i class="fa-solid fa-download"></i> Official Downloads</div>
-            <h1>Install the latest<br><span>PawGram</span> build.</h1>
-            <p>Choose your preferred source and stay updated with stable releases and community announcements.</p>
+            <h1>Download <span>PawGram</span>.</h1>
+            <p>Choose between <strong>PawGram CI</strong> (fast, minimal unclone builds with automated base updates) and <strong>PawGram X</strong> (full-featured builds with ad removal, Ghost Mode, Material icons, and iOS emojis).</p>
         </header>
         <section class="features">
-            <h2 class="section-title fade-up">Download PawGram</h2>
+            <div class="section-head fade-up">
+                <h2 class="section-title">Choose Your Release Track</h2>
+                <p class="section-sub">Compare tracks before installing. Unclone builds replace stock Instagram; Clone builds install side-by-side.</p>
+            </div>
+            ${renderReleaseTracksSection(true)}
+        </section>
+        <section class="features">
+            <div class="section-head fade-up">
+                <h2 class="section-title">Latest Releases &amp; Archive</h2>
+                <p class="section-sub">Direct APK links for current and archived builds, plus companion Telegram tools.</p>
+            </div>
             <div class="grid">
-                <div class="card fade-up download-notice" id="downloadNotice" style="transition-delay:.05s">
+                <div class="card fade-up download-notice" id="downloadNotice">
                     <p class="notice-loading">Loading latest build notice...</p>
                 </div>
-                <div class="version-history-container fade-up" id="versionHistory" style="transition-delay:.08s"></div>
-                <div class="card fade-up" style="transition-delay:.10s">
-                    <div class="card-icon"><i class="fa-brands fa-github"></i></div>
-                    <h3>GitHub Repository</h3>
-                    <p>Track source changes, review release artifacts, and follow development progress.</p>
+                <div class="version-history-container fade-up" id="versionHistory"></div>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-brands fa-telegram"></i></div>
+                    <h3>Telegram Channel (@pawgramapp)</h3>
+                    <p>Get instant CI build drops, PawGram X release notes, and direct community support.</p>
                     <div class="btn-group">
-                        <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-code-branch"></i> View Repository</a>
+                        <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> Open @pawgramapp</a>
                     </div>
                 </div>
-                <div class="card fade-up" style="transition-delay:.15s">
-                    <div class="card-icon"><i class="fa-solid fa-users"></i></div>
-                    <h3>Telegram Community</h3>
-                    <p>Need support or want to report issues? Join the developer group and share details directly.</p>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-solid fa-arrow-down"></i></div>
+                    <h3>PawDownloader Bot</h3>
+                    <p>Save Instagram reels, stories, and posts cleanly via our companion Telegram bot.</p>
                     <div class="btn-group">
-                        <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> Join Community </a>
+                        <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> Open PawDownloader</a>
+                    </div>
+                </div>
+                <div class="card fade-up">
+                    <div class="card-icon"><i class="fa-brands fa-github"></i></div>
+                    <h3>GitHub Repository</h3>
+                    <p>Inspect patch references, CI release workflows, and config documentation.</p>
+                    <div class="btn-group">
+                        <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-code-branch"></i> View Repository</a>
                     </div>
                 </div>
             </div>
         </section>
         <section class="community fade-up">
             <h2>Before you install</h2>
-            <p>Use trusted links above, keep your current app data backed up, and read release notes for compatibility changes.</p>
-            <a href="#features" class="btn btn-primary"><i class="fa-solid fa-star"></i> Review Features</a>
+            <p>Back up your existing <code>mc_overrides.json</code> config before switching tracks. If installing <strong>PawGram CI (Unclone)</strong>, uninstall stock Instagram first to avoid signature conflicts.</p>
+            <div class="btn-group">
+                <a href="#wiki/guides/config-guide" class="btn btn-primary"><i class="fa-solid fa-file-code"></i> Config Apply Guide</a>
+                <a href="#features" class="btn btn-secondary"><i class="fa-solid fa-sliders"></i> Review Features</a>
+            </div>
         </section>
     `,
 };
@@ -169,7 +254,9 @@ function renderNav(activeId) {
         <div class="top-nav-inner">
             <a class="logo" href="#home" aria-label="PawGram Home">
                 <span class="logo-mark" aria-hidden="true">
-                    <i class="fa-solid fa-paw"></i>
+                    <span class="logo-mark-inner">
+                        <i class="fa-solid fa-paw"></i>
+                    </span>
                 </span>
                 <span>PawGram</span>
             </a>
@@ -207,18 +294,24 @@ function renderFooter() {
   return `
     <footer class="fade-up">
         <div class="footer-links">
-            <a href="https://pawjects.github.io/" target="_blank" rel="noopener" class="btn btn-secondary btn-icon-only" aria-label="PAWJECTS Official Site" title="PAWJECTS Official Site">
-                <i class="fa-solid fa-globe" aria-hidden="true"></i>
+            <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="Telegram @pawgramapp">
+                <i class="fa-brands fa-telegram" aria-hidden="true"></i> @pawgramapp
             </a>
-            <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary btn-icon-only" aria-label="GitHub Repository" title="GitHub Repository">
-                <i class="fa-brands fa-github" aria-hidden="true"></i>
+            <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="PawDownloader Bot">
+                <i class="fa-solid fa-arrow-down" aria-hidden="true"></i> PawDownloader
             </a>
-            <a href="https://t.me/pawjects" target="_blank" rel="noopener" class="btn btn-secondary btn-icon-only" aria-label="Developer Channel" title="Developer Channel">
-                <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+            <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="GitHub Repository">
+                <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
+            </a>
+            <a href="https://pawjects.github.io/" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="PAWJECTS Official Site">
+                <i class="fa-solid fa-globe" aria-hidden="true"></i> pawjects.github.io
             </a>
         </div>
+        <div class="footer-credits">
+            Patcher &amp; patch-set credits: <a href="https://github.com/mamiiblt/instafel" target="_blank" rel="noopener">Instafel (https://github.com/mamiiblt/instafel)</a>
+        </div>
         <div class="footer-copy">
-            <p>Crafted with paw by PAWJECTS.</p>
+            <p>Maintained by PAWJECTS.</p>
             <p>© 2026 PAWJECTS. PawGram is an independent community project and is not affiliated with Instagram or Meta Platforms, Inc.</p>
         </div>
     </footer>
@@ -1068,54 +1161,54 @@ function renderBreadcrumbs(crumbs, backLink = null, backLabel = null) {
 function renderComparisonTableHtml() {
   return `
     <div class="card fade-up" style="overflow-x: auto; padding: 0; border-radius: var(--r-card);">
-        <table style="width: 100%; min-width: 600px; border-collapse: collapse; text-align: center;">
+        <table style="width: 100%; min-width: 560px; border-collapse: collapse; text-align: center;">
             <thead style="background: var(--bg); border-bottom: 1px solid var(--border);">
                 <tr>
-                    <th style="padding: 16px 20px; text-align: left; font-size: 0.95rem; color: var(--text);">Feature</th>
-                    <th style="padding: 16px 20px; font-size: 0.95rem; color: var(--text);"><i class="fa-solid fa-paw" style="color: var(--accent);"></i> PawGram</th>
-                    <th style="padding: 16px 20px; font-size: 0.95rem; color: var(--text);"><i class="fa-solid fa-spider" style="color: var(--accent);"></i> PawGram X</th>
+                    <th style="padding: 14px 18px; text-align: left; font-size: 0.9rem; color: var(--text);">Capability</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);"><i class="fa-solid fa-bolt" style="color: var(--accent);"></i> PawGram CI (Unclone)</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);"><i class="fa-solid fa-paw" style="color: var(--accent);"></i> PawGram X</th>
                 </tr>
             </thead>
-            <tbody style="font-size: 0.92rem;">
+            <tbody style="font-size: 0.88rem;">
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Ads Removed</td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Update Track</td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Frequent CI Updates</td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Regular Full Releases</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options</td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options Unlocked</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Clone Builds & iOS Emojis</td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Document Provider (Config Folder)</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">MetaConfig Experiments</td>
-                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
-                    <td style="padding: 14px 20px; color: var(--accent);"><i class="fa-solid fa-flask"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ad Removal</td>
+                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Ghost DM & Story View</td>
-                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
-                    <td style="padding: 14px 20px; color: var(--accent);"><i class="fa-solid fa-ghost"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ghost Mode (DMs &amp; Stories)</td>
+                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Premium Story Fonts</td>
-                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Material Icons</td>
+                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Config Import / Export</td>
-                    <td style="padding: 14px 20px; color: var(--muted);">—</td>
-                    <td style="padding: 14px 20px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Native iOS Emojis</td>
+                    <td style="padding: 13px 18px; color: var(--warn); font-size: 0.8rem;">Temp. disabled</td>
+                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
                 </tr>
                 <tr>
-                    <td style="padding: 14px 20px; text-align: left; color: var(--muted); font-weight: 500;">Update Cycle</td>
-                    <td style="padding: 14px 20px; color: var(--text); font-weight: 600;">Weekly</td>
-                    <td style="padding: 14px 20px; color: var(--text); font-weight: 600;">Monthly</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Package Options</td>
+                    <td style="padding: 13px 18px; color: var(--muted);">Unclone Only</td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Clone &amp; Unclone</td>
                 </tr>
             </tbody>
         </table>
@@ -1369,7 +1462,7 @@ function renderWikiHub() {
 
     <section class="community fade-up">
         <h2>Ready to paw in?</h2>
-        <p>Get the latest available PawGram and PawGram X builds directly from the official PawGram download hub.</p>
+        <p>Get the latest available PawGram CI (Unclone) and PawGram X builds directly from the official PawGram download hub.</p>
         <div class="btn-group">
             <a href="#download" class="btn btn-primary"><i class="fa-solid fa-cloud-arrow-down"></i> Open Download Hub</a>
             <a href="#wiki/guides/faq" class="btn btn-secondary"><i class="fa-solid fa-circle-question"></i> Read FAQ</a>
@@ -1470,6 +1563,18 @@ function initPageInteractions() {
       }
     });
   }
+
+  document.querySelectorAll("[data-scroll-to]").forEach((btn) => {
+    if (btn.dataset.scrollBound === "1") return;
+    btn.dataset.scrollBound = "1";
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-scroll-to");
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
 }
 
 // --- Routing Engine ---

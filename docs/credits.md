@@ -1,17 +1,15 @@
-# ⚠️ Acknowledgments, Attribution & Build Methods
+# Credits and Attribution
 
-### Credits to Instafel
+## Instafel
 
-The **PawGram Patcher** logic and documentation were developed using references, structural analysis, and code methodologies directly from the **Instafel patcher**.
+The reference patcher logic and documentation in this repository draw on structural analysis, reverse-engineering research, and patching methods developed by the **Instafel** team.
 
-### Intellectual Property
+All original discovery work and foundational patching concepts belong to Instafel. PawGram makes no claim of ownership over those methods.
 
-All original properties, codebase references, reverse-engineering discovery mechanics, and core patching concepts belong entirely to the **Instafel team**. PawGram makes no claim of ownership over the original architecture or the methods discovered to achieve these modifications.
+## Build Methodology
 
-### Manual Build Methodology (Hand-Built)
+PawGram APKs are patched manually using direct APK and Smali editing rather than an automated patcher binary. The Kotlin files in `src/` serve as readable reference documentation for the manual modifications applied to each build.
 
-Crucially, **instead of utilizing an automated patching executable or compiler tool, PawGram is entirely hand-built.** Every modification, Smali injection, and layout adjustment is performed manually using direct APK editing and modification methods. The code hosted within this repository exists solely as an open-source reference to visualize, justify, and prove the underlying programmatic logic behind these manual edits.
+## Scope
 
-### Project Scope
-
-Please note that **PawGram** is strictly an experimental test build. It serves as a personal proof-of-concept to understand, document, and execute these layout and feature modifications. This project relies heavily on the foundational discoveries laid out by Instafel, and it would not exist without their contributions to the community.
+PawGram is an experimental, community-maintained build intended for documenting and applying client-side UI, emoji, and configuration modifications on top of Instagram Alpha.

@@ -1,16 +1,20 @@
 # MT Manager Modification Guidelines
 
-PawGram is strictly modified by hand using MT Manager to ensure peak stability and prevent automated patching errors. For contributors looking to verify our work or suggest structural changes, please adhere to the following workflow.
+PawGram builds are patched manually with MT Manager. Follow these conventions when auditing existing edits or proposing new patches.
 
-## 1. String & Package Replacements
+## 1. Package and Manifest Isolation
 
-When verifying the clone architecture (`com.pawgram.android`), ensure you are executing global XML string replacements within the `resources.arsc` and `AndroidManifest.xml`. Do not leave residual `com.instagram.android` paths in provider authorities, as this will conflict with the official installation.
+When preparing the clone package (`paw.instagram.android`), replace package identifiers consistently across `AndroidManifest.xml` and `resources.arsc`. Make sure no leftover `com.instagram.android` provider authorities remain, otherwise Android will reject installation alongside stock Instagram.
 
-## 2. Resource Swapping
+## 2. Resource Modifications
 
-- **Fonts:** The iOS Emojis are injected by replacing the exact byte footprint of `IGBetaUIv9_Regular.ttf` inside the `/assets/fonts/` directory.
-- **Iconography:** We strictly use Material Symbols. When modifying XML drawables, strip out complex SVGs and replace them with standard Material Symbols pathways to keep the APK lightweight.
+- **Emoji font:** Replace `IGBetaUIv9_Regular.ttf` under `/assets/fonts/` with the Apple Color Emoji font asset.
+- **Icons:** Prefer clean Material Symbols vector drawables over complex custom SVGs to keep APK size minimal.
 
-## 3. Bytecode Injection
+## 3. Smali and Reference Patches
 
-If proposing new feature unlocks (like bypassing outdated popups or disabling ads), provide the Smali class paths and the exact register modifications required. All logic should be mocked up as Kotlin dummy files in `dev/patches/` for public review before implementation.
+When proposing a new client patch (such as ad filtering or flag unlocks), include:
+
+- Target Smali class paths and method signatures
+- Register or instruction changes applied
+- A clean reference implementation under `src/patcher/` so changes can be reviewed before release

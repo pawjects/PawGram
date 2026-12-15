@@ -1,20 +1,22 @@
 :root {
-  /* Restrained neutral dark palette with one intentional accent */
-  --bg: #0b0b0c;
-  --surface: #141416;
-  --surface-2: #1c1c1f;
-  --surface-3: #232327;
+  /* Pure AMOLED dark palette with restrained Instagram accents */
+  --bg: #000000;
+  --surface: #111113;
+  --surface-2: #19191d;
+  --surface-3: #222227;
   --border: #26262a;
   --border-strong: #38383f;
 
-  --text: #f4f4f5;
-  --muted: #9a9aa4;
+  --text: #fafafa;
+  --muted: #a1a1aa;
 
-  /* Single accent color (clean Instagram blue) */
+  /* Restrained Instagram accents */
   --accent: #0095f6;
   --accent-hover: #1aa1f7;
   --accent-soft: rgba(0, 149, 246, 0.12);
+  --ig-ring: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
   --success: #34d399;
+  --warn: #e5a93c;
 
   /* Mapped legacy variable aliases so all existing templates stay cohesive */
   --ig-blue: var(--accent);
@@ -153,11 +155,21 @@ summary:focus-visible {
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: var(--r-pill);
-  background-color: var(--surface);
-  border: 1px solid var(--border-strong);
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--ig-ring);
+}
+
+.logo-mark-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--bg);
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 0.92rem;
 }
 
 .nav-links {
@@ -485,6 +497,188 @@ summary:focus-visible {
   color: var(--muted);
   font-size: 0.93rem;
   line-height: 1.6;
+}
+
+/* --- Release Tracks / Dual Variant Cards --- */
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
+}
+
+.section-sub {
+  color: var(--muted);
+  font-size: 0.93rem;
+  max-width: 62ch;
+}
+
+.tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.track-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.track-card-featured {
+  border-color: var(--border-strong);
+}
+
+.track-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.track-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.track-title-row h3 {
+  font-size: 1.12rem;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-title-row h3 i {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.track-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.track-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.track-tag-accent {
+  border-color: rgba(0, 149, 246, 0.35);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.track-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.track-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.track-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.89rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.track-list li i {
+  color: var(--accent);
+  font-size: 0.78rem;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.track-note {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.track-note i {
+  color: var(--warn);
+  font-size: 0.82rem;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.track-note strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.track-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.track-actions .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+}
+
+.footer-credits {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.footer-credits a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-credits a:hover {
+  color: var(--accent-hover);
 }
 
 /* --- Community Band --- */
@@ -1200,7 +1394,8 @@ footer {
     display: inline-flex;
   }
 
-  .grid {
+  .grid,
+  .tracks-grid {
     grid-template-columns: 1fr;
   }
 
