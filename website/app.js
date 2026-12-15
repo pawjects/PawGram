@@ -19,24 +19,24 @@ function renderReleaseTracksSection(compact = false) {
             <span class="track-tag">Unclone Only</span>
           </div>
         </div>
-        <p class="track-desc">Fast, minimal automated builds tracking the latest Instagram base via CI.</p>
+        <p class="track-desc">Regular automated CI builds on Instagram base <code>455.0.0.0.0</code> (<code>armabi-v7a</code> &amp; <code>arm64-v8a</code>), synced automatically to GitHub Releases.</p>
         <ul class="track-list">
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Regular automated base updates</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Developer Options unlocked</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Document Provider injected (unlocked config import/export folder)</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Regular automated base updates (Instagram 455.0.0.0.0)</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Unlocked Developer Options &amp; Latest Metaconfig Flags</span></li>
+          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Injected Document Provider (unlocked config import/export folder)</span></li>
         </ul>
         <div class="track-note" role="note">
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <span><strong>Temporary notice:</strong> iOS emojis and Clone builds are temporarily disabled in CI builds to keep the automated patcher fast and stable, and will return once the patcher stabilizes.</span>
+          <span><strong>Temporary notice:</strong> iOS emojis and Clone builds are temporarily paused in CI builds to keep the automated patcher fast and stable, and will return once patcher stability is restored.</span>
         </div>
         ${
           compact
             ? `<div class="track-actions">
-                <a href="https://github.com/pawjects/PawGram/releases" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> CI Releases</a>
-                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> @pawgramapp</a>
+                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice"><i class="fa-solid fa-download"></i> Latest CI APK Below</button>
+                <a href="https://github.com/pawjects/PawGram/releases/latest" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> GitHub Releases</a>
               </div>`
             : `<div class="track-actions">
-                <a href="#download" class="btn btn-secondary"><i class="fa-solid fa-download"></i> View CI Builds</a>
+                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download CI Builds</a>
                 <a href="#wiki/guides/config-guide" class="btn btn-secondary"><i class="fa-solid fa-file-code"></i> Config Guide</a>
               </div>`
         }
@@ -186,7 +186,7 @@ const pages = {
             </div>
             <div class="grid">
                 <div class="card fade-up download-notice" id="downloadNotice">
-                    <p class="notice-loading">Loading latest build notice...</p>
+                    <p class="notice-loading">Syncing latest PawGram CI release from GitHub...</p>
                 </div>
                 <div class="version-history-container fade-up" id="versionHistory"></div>
                 <div class="card fade-up">
@@ -712,41 +712,349 @@ function renderVersionHistory(olderReleases) {
     `;
 }
 
+// --- Live GitHub Releases Auto-Sync (PawGram CI) ---
+const GITHUB_RELEASES_LATEST_URL =
+  "https://api.github.com/repos/pawjects/PawGram/releases/latest";
+const GITHUB_RELEASES_LIST_URL =
+  "https://api.github.com/repos/pawjects/PawGram/releases?per_page=5";
+const GITHUB_RELEASES_FALLBACK_PAGE =
+  "https://github.com/pawjects/PawGram/releases/latest";
+const GITHUB_RELEASE_CACHE_KEY = "pawgram_gh_latest_release_v1";
+const GITHUB_RELEASE_CACHE_TTL_MS = 12 * 60 * 1000; // 12 minutes
+
+function isSafeHttpsUrl(url) {
+  return typeof url === "string" && /^https:\/\//i.test(url.trim());
+}
+
+function formatFileSizeMb(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  const mb = num / (1024 * 1024);
+  return `${mb.toFixed(1)} MB`;
+}
+
+function formatPublishedDate(isoString) {
+  if (!isoString) return "";
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return String(isoString);
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(parsed);
+  } catch {
+    return parsed.toISOString().slice(0, 10);
+  }
+}
+
+function extractInternalBuildVersion(filename) {
+  if (!filename) return "";
+  const suffixMatch = String(filename).match(
+    /_(v\d+\.\d+(?:\.\d+)*(?:-[a-z0-9.]+)?)(?=\.apk$)/i,
+  );
+  if (suffixMatch) return suffixMatch[1];
+  const genericMatch = String(filename).match(
+    /(v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?)/i,
+  );
+  return genericMatch ? genericMatch[1] : "";
+}
+
+function mapGitHubReleaseAssets(rawAssets) {
+  const assets = Array.isArray(rawAssets) ? rawAssets : [];
+  let arm64 = null;
+  let arm32 = null;
+  const others = [];
+
+  for (const asset of assets) {
+    if (!asset || typeof asset !== "object") continue;
+    const name = String(asset.name || "").trim();
+    const url = String(asset.browser_download_url || "").trim();
+    if (!name.toLowerCase().endsWith(".apk") || !isSafeHttpsUrl(url)) continue;
+
+    const entry = {
+      name,
+      url,
+      sizeBytes: Number(asset.size) || 0,
+      sizeFormatted: formatFileSizeMb(asset.size),
+      buildVersion: extractInternalBuildVersion(name),
+    };
+
+    if (/(?:arm64[-_]?v8a|armv8a|\bv8a\b)/i.test(name) && !arm64) {
+      arm64 = {
+        ...entry,
+        arch: "arm64-v8a",
+        label: "Download arm64-v8a (64-bit)",
+      };
+    } else if (
+      /(?:armabi[-_]?v7a|armeabi[-_]?v7a|armv7a|\bv7a\b)/i.test(name) &&
+      !arm32
+    ) {
+      arm32 = {
+        ...entry,
+        arch: "armabi-v7a",
+        label: "Download armabi-v7a (32-bit)",
+      };
+    } else {
+      others.push({
+        ...entry,
+        arch: "apk",
+        label: `Download ${name}`,
+      });
+    }
+  }
+
+  const all = [arm64, arm32, ...others].filter(Boolean);
+  const internalVersion =
+    (arm64 && arm64.buildVersion) ||
+    (arm32 && arm32.buildVersion) ||
+    (others[0] && others[0].buildVersion) ||
+    "";
+
+  return { arm64, arm32, others, all, internalVersion };
+}
+
+function parseGitHubRelease(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const tagName = String(raw.tag_name || "").trim();
+  if (!tagName) return null;
+  const mapped = mapGitHubReleaseAssets(raw.assets);
+  const htmlUrl = isSafeHttpsUrl(raw.html_url)
+    ? raw.html_url
+    : GITHUB_RELEASES_FALLBACK_PAGE;
+
+  return {
+    tagName,
+    name: String(raw.name || tagName).trim(),
+    publishedAt: String(raw.published_at || raw.created_at || "").trim(),
+    htmlUrl,
+    prerelease: Boolean(raw.prerelease),
+    internalVersion: mapped.internalVersion,
+    arm64: mapped.arm64,
+    arm32: mapped.arm32,
+    assets: mapped.all,
+  };
+}
+
+function readCachedGitHubRelease(allowExpired = false) {
+  try {
+    const raw = window.localStorage.getItem(GITHUB_RELEASE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || typeof parsed.timestamp !== "number") {
+      return null;
+    }
+    const age = Date.now() - parsed.timestamp;
+    if (!allowExpired && age > GITHUB_RELEASE_CACHE_TTL_MS) {
+      return null;
+    }
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedGitHubRelease(releaseData) {
+  try {
+    window.localStorage.setItem(
+      GITHUB_RELEASE_CACHE_KEY,
+      JSON.stringify({ timestamp: Date.now(), data: releaseData }),
+    );
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+async function fetchLatestGitHubRelease() {
+  const cached = readCachedGitHubRelease(false);
+  if (cached) {
+    return { release: cached, source: "cache" };
+  }
+
+  const headers = {
+    Accept: "application/vnd.github+json",
+  };
+
+  let parsed = null;
+  let lastError = null;
+
+  try {
+    const latestRes = await fetch(GITHUB_RELEASES_LATEST_URL, { headers });
+    if (latestRes.ok) {
+      const latestJson = await latestRes.json();
+      const candidate = parseGitHubRelease(latestJson);
+      if (candidate && candidate.assets.length > 0) {
+        parsed = candidate;
+      } else if (candidate) {
+        // Keep candidate as fallback if list endpoint also has no APKs
+        parsed = candidate;
+      }
+    } else if (latestRes.status !== 404) {
+      lastError = new Error(`GitHub API HTTP ${latestRes.status}`);
+    }
+  } catch (err) {
+    lastError = err;
+  }
+
+  if (!parsed || parsed.assets.length === 0) {
+    try {
+      const listRes = await fetch(GITHUB_RELEASES_LIST_URL, { headers });
+      if (listRes.ok) {
+        const listJson = await listRes.json();
+        if (Array.isArray(listJson)) {
+          const nonDrafts = listJson
+            .filter((item) => item && !item.draft)
+            .map(parseGitHubRelease)
+            .filter(Boolean);
+          const withApks = nonDrafts.find((item) => item.assets.length > 0);
+          if (withApks) {
+            parsed = withApks;
+          } else if (!parsed && nonDrafts.length > 0) {
+            parsed = nonDrafts[0];
+          }
+        }
+      } else {
+        lastError = new Error(`GitHub API HTTP ${listRes.status}`);
+      }
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  if (parsed) {
+    writeCachedGitHubRelease(parsed);
+    return { release: parsed, source: "live" };
+  }
+
+  const stale = readCachedGitHubRelease(true);
+  if (stale) {
+    return { release: stale, source: "stale-cache" };
+  }
+
+  return { release: null, source: "fallback", error: lastError };
+}
+
+function renderGitHubLatestReleaseCard(release, source) {
+  const formattedDate = formatPublishedDate(release.publishedAt);
+  const archList = [
+    release.arm64 ? "arm64-v8a" : null,
+    release.arm32 ? "armabi-v7a" : null,
+  ].filter(Boolean);
+  const archLabel = archList.length
+    ? archList.join(" + ")
+    : "arm64-v8a + armabi-v7a";
+
+  const metaChips = [
+    `Release: ${release.tagName}`,
+    release.internalVersion ? `Build: ${release.internalVersion}` : null,
+    "Base: 455.0.0.0.0",
+    "Track: PawGram CI (Unclone)",
+  ].filter(Boolean);
+
+  const badgeLabel = release.prerelease
+    ? "Latest Pre-release"
+    : "Latest GitHub Release";
+
+  const assetButtons = release.assets.length
+    ? release.assets
+        .map((asset) => {
+          const metaLine = asset.sizeFormatted
+            ? `${asset.name} · ${asset.sizeFormatted}`
+            : asset.name;
+          return `<a class="btn btn-primary" href="${escapeHtml(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}"><i class="fa-solid fa-download" aria-hidden="true"></i> <span class="download-btn-text"><span>${escapeHtml(asset.label)}</span><small class="download-btn-file">${escapeHtml(metaLine)}</small></span></a>`;
+        })
+        .join("")
+    : `<a class="btn btn-primary" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> Open Release on GitHub</a>`;
+
+  const syncCaption =
+    source === "stale-cache"
+      ? "Showing cached release info (GitHub API temporarily unavailable)."
+      : "Synced automatically from GitHub Releases.";
+
+  return `
+            <div class="notice-head">
+                <div class="notice-head-top">
+                    <div class="version-item-top">
+                        <h3>PawGram CI ${escapeHtml(release.tagName)}</h3>
+                        ${release.internalVersion ? `<span class="version-meta-chip">Build ${escapeHtml(release.internalVersion)}</span>` : ""}
+                    </div>
+                    <span class="release-badge release-badge-latest"><i class="fa-brands fa-github" aria-hidden="true"></i> ${escapeHtml(badgeLabel)}</span>
+                </div>
+                <p>${escapeHtml(syncCaption)}</p>
+                ${formattedDate ? `<span class="release-date"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Published ${escapeHtml(formattedDate)}</span>` : ""}
+            </div>
+            <div class="notice-chip">
+                <span>${escapeHtml(metaChips.join("  ·  "))}</span>
+            </div>
+            <p class="notice-arch">Architectures: ${escapeHtml(archLabel)}</p>
+            <h4>Included in PawGram CI:</h4>
+            <ul class="notice-changelogs">
+                <li>Instagram Base 455.0.0.0.0 (Unclone automated CI build)</li>
+                <li>Unlocked Developer Options &amp; Latest Metaconfig Flags</li>
+                <li>Injected Document Provider for direct <code>mc_overrides.json</code> import/export</li>
+            </ul>
+            <div class="notice-actions">
+                ${assetButtons}
+            </div>
+            <div class="btn-group">
+                <a class="btn btn-secondary" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> View Release ${escapeHtml(release.tagName)} on GitHub</a>
+                <a class="btn btn-secondary" href="https://t.me/pawgramapp" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> @pawgramapp Updates</a>
+            </div>
+        `;
+}
+
+function renderGitHubFallbackCard() {
+  return `
+            <div class="notice-head">
+                <div class="notice-head-top">
+                    <h3>PawGram CI — Latest Release</h3>
+                    <span class="release-badge"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub Releases</span>
+                </div>
+                <p>Live GitHub API check is temporarily rate-limited or offline. Download the latest arm64-v8a and armabi-v7a APKs directly from GitHub Releases.</p>
+            </div>
+            <div class="notice-chip">
+                <span>Base: 455.0.0.0.0  ·  Architectures: arm64-v8a &amp; armabi-v7a  ·  Track: PawGram CI (Unclone)</span>
+            </div>
+            <div class="notice-actions">
+                <a class="btn btn-primary" href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> Open Latest GitHub Release</a>
+                <a class="btn btn-secondary" href="https://t.me/pawgramapp" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Join @pawgramapp</a>
+            </div>
+        `;
+}
+
 async function loadDownloadNotice() {
   const el = document.getElementById("downloadNotice");
   const historyEl = document.getElementById("versionHistory");
   if (!el) return;
-  try {
-    const res = await fetch("release-config.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("Fetch failed");
-    const data = await res.json();
-    const releases = normalizeReleases(data);
 
-    if (!releases.length) {
-      el.innerHTML = `
-            <h3>Latest Build Notice</h3>
-            <p class="notice-loading">No releases found in <code>release-config.json</code>.</p>
-        `;
-      if (historyEl) historyEl.innerHTML = renderVersionHistory([]);
-      return;
-    }
+  const [ghResult, archiveResult] = await Promise.allSettled([
+    fetchLatestGitHubRelease(),
+    fetch("release-config.json", { cache: "no-store" }).then((res) => {
+      if (!res.ok) throw new Error("Failed to load release-config.json");
+      return res.json();
+    }),
+  ]);
 
-    const [latest, ...olderReleases] = releases;
-    el.innerHTML = renderLatestReleaseCard(latest);
-    if (historyEl) {
-      historyEl.innerHTML = renderVersionHistory(olderReleases);
+  if (ghResult.status === "fulfilled" && ghResult.value && ghResult.value.release) {
+    el.innerHTML = renderGitHubLatestReleaseCard(
+      ghResult.value.release,
+      ghResult.value.source,
+    );
+  } else {
+    el.innerHTML = renderGitHubFallbackCard();
+  }
+
+  if (historyEl) {
+    if (archiveResult.status === "fulfilled") {
+      const archivedReleases = normalizeReleases(archiveResult.value);
+      historyEl.innerHTML = renderVersionHistory(archivedReleases);
       bindVersionHistoryEvents();
-    }
-    initPageInteractions();
-  } catch (e) {
-    el.innerHTML = `
-            <h3>Latest Build Notice</h3>
-            <p class="notice-loading">Could not load notice JSON. Ensure <code>release-config.json</code> is available in the directory.</p>
-        `;
-    if (historyEl) {
+    } else {
       historyEl.innerHTML = "";
     }
   }
+
+  initPageInteractions();
 }
 
 // --- PawGram & PawGram X Wiki Ecosystem Data ---
