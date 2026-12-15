@@ -56,8 +56,8 @@ Releases in this repository are automated end-to-end with zero manual GitHub web
    - Downloads the 250+ MB APKs directly over **Telethon MTProto** (`GetMessagesRequest` accelerated with `cryptg`) to bypass the 20 MB Bot HTTP API limit.
    - Checks existing GitHub Release assets to skip duplicates and publishes sequential releases (`v1.0`, `v2.0`, `v3.0`, etc.), automatically attaching a second architecture APK to the latest release if it arrives separately.
 3. **Live Website Sync (`https://pawgram-meow.vercel.app`):**
-   - The website fetches the latest release directly from the GitHub Releases API (`/releases/latest` with fallback to `/releases?per_page=5`), parses the release tag, internal build version (e.g., `v1.0.0`), `arm64-v8a` and `armabi-v7a` download URLs, and file sizes in MB.
-   - Responses are cached in `localStorage` for 12 minutes to stay well within GitHub's unauthenticated rate limit, with a graceful fallback link to GitHub Releases.
+   - The website fetches recent CI releases from the GitHub Releases API (`releases?per_page=10`) and renders a versioned changelog list showing each release's tag, publish date, Instagram base version read from `release.body`, and direct `arm64-v8a` / `armabi-v7a` APK links with file sizes in MB.
+   - Responses are cached in `localStorage` for 10 minutes to stay within GitHub's unauthenticated rate limit, with a graceful fallback link to GitHub Releases.
 
 ## Previews
 
@@ -119,7 +119,7 @@ PawGram/
 │   └── vercel.json
 ├── docs/
 │   ├── config-apply-guide.md            # Document Provider & MobileConfig import/export
-│   ├── credits.md                       # Instafel & PAWJECTS attribution
+│   ├── credits.md                       # Project credits & attribution
 │   ├── faq.md                           # Dual-track & CI FAQ
 │   └── mt-patch-guide.md                # Patching & Smali reference guidelines
 ├── src/
@@ -151,8 +151,7 @@ PawGram/
 
 ## Credits
 
-- **Instafel ([github.com/mamiiblt/instafel](https://github.com/mamiiblt/instafel)):** Patcher architecture, patch-set, and foundational reverse-engineering methodology. See [docs/credits.md](docs/credits.md).
-- **PAWJECTS:** PawGram CI pipeline, maintenance, website, and community support.
+Maintained by [PAWJECTS](https://pawjects.github.io). CI base powered by [Instafel](https://github.com/mamiiblt/instafel).
 
 ## Disclaimer
 

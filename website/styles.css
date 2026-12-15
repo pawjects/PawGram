@@ -663,22 +663,212 @@ summary:focus-visible {
   font-size: 0.86rem;
 }
 
-.footer-credits {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--muted);
+/* --- Dynamic CI Release Changelog List --- */
+.ci-changelog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ci-capabilities-compact {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 
-.footer-credits a {
+.ci-capabilities-compact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.87rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.ci-capabilities-compact li i {
   color: var(--accent);
+  font-size: 0.74rem;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.ci-changelog-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background-color: var(--bg);
+  overflow: hidden;
+}
+
+.ci-release-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.ci-release-row:first-child {
+  border-top: 0;
+}
+
+.ci-release-row-latest {
+  background-color: var(--surface-2);
+}
+
+.ci-release-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ci-release-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ci-release-tag {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ci-release-latest-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(0, 149, 246, 0.35);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.ci-release-base {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.ci-release-date {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.ci-release-downloads {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ci-dl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 34px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.ci-dl-link:hover {
+  background-color: var(--surface-3);
+  border-color: var(--accent);
+}
+
+.ci-release-row-latest .ci-dl-link-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.ci-release-row-latest .ci-dl-link-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.ci-dl-size {
+  opacity: 0.78;
+  font-weight: 400;
+}
+
+.ci-changelog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.ci-changelog-footer a {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.ci-changelog-footer a:hover {
+  color: var(--accent-hover);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+.ci-changelog-empty {
+  padding: 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-credits {
+  font-size: 0.75rem;
+  color: #71717a;
+  line-height: 1.5;
+}
+
+.footer-credits a {
+  color: #71717a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .footer-credits a:hover {
-  color: var(--accent-hover);
+  color: var(--muted);
 }
 
 /* --- Community Band --- */
