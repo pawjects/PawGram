@@ -1,15 +1,8 @@
-# Credits and Attribution
+# Credits
 
-## Instafel
-
-The reference patcher logic and documentation in this repository draw on structural analysis, reverse-engineering research, and patching methods developed by the **Instafel** team.
-
-All original discovery work and foundational patching concepts belong to Instafel. PawGram makes no claim of ownership over those methods.
-
-## Build Methodology
-
-PawGram APKs are patched manually using direct APK and Smali editing rather than an automated patcher binary. The Kotlin files in `src/` serve as readable reference documentation for the manual modifications applied to each build.
+- **PAWJECTS:** Maintainer of the PawGram CI release track, PawGram X core track, Telegram-to-GitHub-Releases automation (`.github/workflows/forum-topic-to-releases.yml`), and the [PawGram website](https://pawgram-meow.vercel.app).
+- **CI patcher credits:** [Instafel](https://github.com/mamiiblt/instafel).
 
 ## Scope
 
-PawGram is an experimental, community-maintained build intended for documenting and applying client-side UI, emoji, and configuration modifications on top of Instagram Alpha.
+PawGram is an independent, community-maintained Android client fork focused on delivering clean, regular CI updates and client-side configuration access on top of Instagram.
