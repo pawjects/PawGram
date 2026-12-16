@@ -4,11 +4,50 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
+    <title>PawGram – Android Instagram Client (CI &amp; X)</title>
+    <link rel="canonical" href="https://pawgram-meow.vercel.app/" />
     <meta
       name="description"
-      content="PawGram for Android — available in PawGram CI (Unclone) for fast automated base updates and PawGram X for full features."
+      content="PawGram is a modified Android Instagram client by pawjects, offering automated PawGram CI (Unclone) builds and full-featured PawGram X releases."
     />
-    <title>PawGram</title>
+    <meta
+      name="keywords"
+      content="PawGram, pawjects, skykoderhere, sky, Skye, Biswanath Das, PawGram CI, PawGram X, PawDownloader, Android Instagram client"
+    />
+    <meta name="author" content="Biswanath Das (skykoderhere)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PawGram" />
+    <meta
+      property="og:title"
+      content="PawGram – Android Instagram Client (CI &amp; X)"
+    />
+    <meta
+      property="og:description"
+      content="PawGram is a modified Android Instagram client by pawjects, offering automated PawGram CI (Unclone) builds and full-featured PawGram X releases."
+    />
+    <meta property="og:url" content="https://pawgram-meow.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://pawgram-meow.vercel.app/pawgram-icon.png"
+    />
+
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="PawGram – Android Instagram Client (CI &amp; X)"
+    />
+    <meta
+      name="twitter:description"
+      content="PawGram is a modified Android Instagram client by pawjects, offering automated PawGram CI (Unclone) builds and full-featured PawGram X releases."
+    />
+    <meta
+      name="twitter:image"
+      content="https://pawgram-meow.vercel.app/pawgram-icon.png"
+    />
+
+    <link rel="icon" type="image/png" href="pawgram-icon.png" />
+    <link rel="apple-touch-icon" href="pawgram-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,9 +57,82 @@
     />
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     />
     <link rel="stylesheet" href="styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://pawgram-meow.vercel.app/#app",
+            "name": "PawGram",
+            "alternateName": ["PawGram CI", "PawGram X"],
+            "operatingSystem": "Android",
+            "applicationCategory": "SocialNetworkingApplication",
+            "url": "https://pawgram-meow.vercel.app",
+            "downloadUrl": "https://pawgram-meow.vercel.app/download",
+            "keywords": "PawGram, pawjects, skykoderhere, sky, Skye, Biswanath Das, PawGram CI, PawGram X, PawDownloader, Android Instagram client",
+            "author": {
+              "@id": "https://skye.is-a.dev/#person"
+            },
+            "publisher": {
+              "@id": "https://pawjects.github.io/#organization"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "sameAs": [
+              "https://t.me/pawgramapp",
+              "https://t.me/PawDownloaderRobot",
+              "https://github.com/pawjects"
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://skye.is-a.dev/#person",
+            "name": "Biswanath Das",
+            "alternateName": ["Sky", "Skye", "skykoderhere", "@skykoderhere"],
+            "url": "https://skye.is-a.dev",
+            "sameAs": [
+              "https://github.com/skykoderhere",
+              "https://skye.is-a.dev",
+              "https://t.me/skykoderhere",
+              "https://instagram.com/skykoderhere",
+              "https://linkedin.com/in/skykoderhere",
+              "https://reddit.com/u/skykoderhere"
+            ]
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://pawjects.github.io/#organization",
+            "name": "pawjects",
+            "url": "https://pawjects.github.io",
+            "founder": {
+              "@id": "https://skye.is-a.dev/#person"
+            },
+            "sameAs": [
+              "https://github.com/pawjects",
+              "https://pawjects.github.io",
+              "https://t.me/pawgramapp"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://pawgram-meow.vercel.app/#website",
+            "name": "PawGram",
+            "url": "https://pawgram-meow.vercel.app",
+            "publisher": {
+              "@id": "https://pawjects.github.io/#organization"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="scrollProgress" aria-hidden="true"></div>

@@ -10,6 +10,10 @@ on:
         required: false
         type: string
         default: ''
+      base_version:
+        description: 'Instagram base version code (e.g., 455.0.0.0.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -43,6 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           MANUAL_IDS: ${{ inputs.message_ids }}
+          BASE_VERSION: ${{ github.event.inputs.base_version }}
         run: |
           python - <<'PYEOF'
           import asyncio
@@ -275,6 +280,52 @@ jobs:
               return f"v{max_num + 1}.0"
 
 
+          def normalize_base_version(raw: str) -> str:
+              cleaned = str(raw or "").strip()
+              if not cleaned:
+                  return ""
+              match = re.search(r"\d+(?:\.\d+)+", cleaned)
+              if match:
+                  return match.group(0)
+              return " ".join(cleaned.split())
+
+
+          def resolve_base_version(raw_input: str, releases: list[dict]) -> str:
+              base = normalize_base_version(raw_input)
+              if base:
+                  return base
+              for rel in releases:
+                  body = str(rel.get("body") or "")
+                  found = normalize_base_version(body)
+                  if found:
+                      return found
+              return "Latest"
+
+
+          def extract_version_number(tag_name: str) -> str:
+              match = TAG_PATTERN.match(tag_name.strip())
+              if match:
+                  return match.group(1)
+              digits = re.search(r"\d+", tag_name)
+              return digits.group(0) if digits else "1"
+
+
+          def build_release_body(tag_name: str, base_version: str) -> str:
+              version_number = extract_version_number(tag_name)
+              return (
+                  f"**PawGram CI v{version_number} 🐾**\n"
+                  "Base Update (Unclone)\n"
+                  f"Base: {base_version}\n"
+                  "Arch: armv7a & armv8a\n"
+                  "Changelogs:\n"
+                  "• Unclone Package Build\n"
+                  "• Developer Options Enabled\n"
+                  "• Latest Metaconfig Flags\n"
+                  "• Config Folder Unlocked (Document Provider Injected)\n"
+                  "• iOS Emojis & Clone Build temporarily removed for CI stability\n"
+              )
+
+
           async def main() -> None:
               api_id = int(require_env("TG_API_ID"))
               api_hash = require_env("TG_API_HASH")
@@ -284,6 +335,7 @@ jobs:
               github_token = require_env("GITHUB_TOKEN")
               github_repo = require_env("GITHUB_REPOSITORY")
               manual_ids_raw = os.environ.get("MANUAL_IDS", "").strip()
+              base_version_raw = os.environ.get("BASE_VERSION", "").strip()
               manual_mode = bool(manual_ids_raw)
 
               if manual_mode:
@@ -407,10 +459,20 @@ jobs:
                           )
                       print(f"Verified {saved_path} ({file_size:,} bytes)")
 
-                  print(f"Prepared {len(pending)} APK(s) for release tag {tag_name}.")
+                  base_version = resolve_base_version(base_version_raw, releases)
+                  release_body = build_release_body(tag_name, base_version)
+                  body_path = "release_body.md"
+                  with open(body_path, "w", encoding="utf-8") as body_fh:
+                      body_fh.write(release_body)
+
+                  print(
+                      f"Prepared {len(pending)} APK(s) for release tag {tag_name} "
+                      f"(Base: {base_version})."
+                  )
                   write_github_output({
                       "has_files": "true",
                       "tag_name": tag_name,
+                      "body_path": body_path,
                   })
               finally:
                   await client.disconnect()
@@ -426,6 +488,6 @@ jobs:
         with:
           tag_name: ${{ steps.fetch.outputs.tag_name }}
           name: ${{ steps.fetch.outputs.tag_name }}
-          body: ""
+          body_path: ${{ steps.fetch.outputs.body_path }}
           overwrite_files: true
           files: apks/*.apk

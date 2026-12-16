@@ -1,9 +1,15 @@
 // --- Application State & Data ---
+function faIcon(iconClass, extraClass = "", extraStyle = "") {
+  const cls = extraClass ? `${iconClass} ${extraClass}` : iconClass;
+  const styleAttr = extraStyle ? ` style="${extraStyle}"` : "";
+  return `<i class="${cls}" aria-hidden="true"${styleAttr}></i>`;
+}
+
 const navItems = [
-  { id: "home", icon: "fa-house", label: "Home" },
-  { id: "features", icon: "fa-star", label: "Features" },
-  { id: "wiki", icon: "fa-book-open", label: "Wiki" },
-  { id: "download", icon: "fa-download", label: "Download" },
+  { id: "home", icon: "fa-solid fa-house", label: "Home" },
+  { id: "features", icon: "fa-solid fa-star", label: "Features" },
+  { id: "wiki", icon: "fa-solid fa-book-open", label: "Wiki" },
+  { id: "download", icon: "fa-solid fa-download", label: "Download" },
 ];
 
 function renderReleaseTracksSection(compact = false) {
@@ -12,35 +18,33 @@ function renderReleaseTracksSection(compact = false) {
       <article class="track-card fade-up">
         <div class="track-head">
           <div class="track-title-row">
-            <h3><i class="fa-solid fa-bolt" aria-hidden="true"></i> PawGram CI (Unclone)</h3>
+            <h3>${faIcon("fa-solid fa-bolt")} PawGram CI (Unclone)</h3>
           </div>
           <div class="track-tags">
             <span class="track-tag track-tag-accent">Frequent CI Updates</span>
             <span class="track-tag">Unclone Only</span>
           </div>
         </div>
-        <p class="track-desc">Automated Unclone CI builds synced directly to GitHub Releases with per-build base tracking.</p>
         <ul class="track-list">
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Regular automated Instagram base updates (<code>armabi-v7a</code> &amp; <code>arm64-v8a</code>)</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Unlocked Developer Options &amp; Latest Metaconfig Flags</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Injected Document Provider (unlocked config import/export folder)</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Regular automated Instagram base updates (<code>armabi-v7a</code> &amp; <code>arm64-v8a</code>)</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Unlocked Developer Options &amp; Latest Metaconfig Flags</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Injected Document Provider (unlocked config import/export folder)</span></li>
         </ul>
         <div class="track-note" role="note">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          ${faIcon("fa-solid fa-circle-info")}
           <span>iOS emojis and Clone builds are temporarily paused in CI builds until patcher stability is restored.</span>
         </div>
         ${
           compact
             ? `<div class="track-actions">
-                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice"><i class="fa-solid fa-list-ul"></i> CI Release Changelog</button>
-                <a href="https://github.com/pawjects/PawGram/releases" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> GitHub Releases</a>
+                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice">${faIcon("fa-solid fa-list-ul")} CI Release Changelog</button>
               </div>`
             : `<div class="ci-changelog-mount" data-ci-changelog="preview">
                 <p class="notice-loading">Loading recent CI releases...</p>
               </div>
               <div class="track-actions">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Full CI Changelog</a>
-                <a href="#wiki/guides/config-guide" class="btn btn-secondary"><i class="fa-solid fa-file-code"></i> Config Guide</a>
+                <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Full CI Changelog</a>
+                <a href="#wiki/guides/config-guide" class="btn btn-secondary">${faIcon("fa-solid fa-file-lines")} Config Guide</a>
               </div>`
         }
       </article>
@@ -48,29 +52,28 @@ function renderReleaseTracksSection(compact = false) {
       <article class="track-card track-card-featured fade-up">
         <div class="track-head">
           <div class="track-title-row">
-            <h3><i class="fa-solid fa-paw" aria-hidden="true"></i> PawGram X</h3>
+            <h3>${faIcon("fa-solid fa-paw")} PawGram X</h3>
           </div>
           <div class="track-tags">
             <span class="track-tag track-tag-accent">Full Feature Build</span>
             <span class="track-tag">Clone &amp; Unclone</span>
           </div>
         </div>
-        <p class="track-desc">Continues receiving regular updates with the full PawGram feature set intact.</p>
         <ul class="track-list">
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Ad removal across feed, stories, and reels</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Ghost Mode (private story views, DMs, and typing status)</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Material icons and native iOS emojis</span></li>
-          <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Clone and Unclone package options</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Ad removal across feed, stories, and reels</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Ghost Mode (private story views, DMs, and typing status)</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Material icons and native iOS emojis</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Clone and Unclone package options</span></li>
         </ul>
         ${
           compact
             ? `<div class="track-actions">
-                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice"><i class="fa-solid fa-download"></i> Latest APK Below</button>
-                <a href="#wiki/comparison/matrix" class="btn btn-secondary"><i class="fa-solid fa-table-columns"></i> Compare</a>
+                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice">${faIcon("fa-solid fa-arrow-up")} View Releases Above</button>
+                <a href="#wiki/comparison/matrix" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare</a>
               </div>`
             : `<div class="track-actions">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download PawGram X</a>
-                <a href="#wiki/comparison/matrix" class="btn btn-secondary"><i class="fa-solid fa-table-columns"></i> Compare Tracks</a>
+                <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download PawGram X</a>
+                <a href="#wiki/comparison/matrix" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare Tracks</a>
               </div>`
         }
       </article>
@@ -81,88 +84,69 @@ function renderReleaseTracksSection(compact = false) {
 const pages = {
   home: `
         <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-paw"></i> Android Instagram Client · Dual Release Tracks</div>
             <h1>Clean Instagram for Android.<br><span>PawGram CI</span> &amp; PawGram X.</h1>
-            <p>Choose fast, automated unclone builds with unlocked config access via PawGram CI, or get the full feature set—ad removal, Ghost Mode, Material icons, and iOS emojis—on PawGram X.</p>
             <div class="btn-group">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Download Builds</a>
-                <a href="#features" class="btn btn-secondary"><i class="fa-solid fa-sliders"></i> Compare Features</a>
+                <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Builds</a>
+                <a href="#features" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Compare Features</a>
             </div>
         </header>
         <section class="features" id="release-tracks">
-            <div class="section-head fade-up">
-                <h2 class="section-title">Release Tracks</h2>
-                <p class="section-sub">Two focused build channels so you can pick frequent automated base updates or the complete daily-driver feature set.</p>
-            </div>
+            <h2 class="section-title fade-up">Release Tracks</h2>
             ${renderReleaseTracksSection(false)}
         </section>
         <section class="community fade-up">
             <h2>Community &amp; PawDownloader</h2>
-            <p>Follow CI and PawGram X releases on Telegram at <strong>@pawgramapp</strong>, or save reels and posts directly with the companion PawDownloader bot.</p>
             <div class="btn-group">
-                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary"><i class="fa-brands fa-telegram" aria-hidden="true"></i> Join @pawgramapp</a>
-                <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> PawDownloader Bot</a>
-                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
+                <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-primary">${faIcon("fa-brands fa-telegram")} Join @pawgramapp</a>
+                <a href="https://t.me/PawDownloaderRobot" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-telegram")} PawDownloader (@PawDownloaderRobot)</a>
+                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-github")} GitHub</a>
             </div>
         </section>
     `,
   features: `
         <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-sliders"></i> Dual Track Capabilities</div>
-            <h1>Built for speed and control.<br><span>CI</span> or full <span>X</span>.</h1>
-            <p>Every modification targets practical Android usability across both PawGram CI (Unclone) and PawGram X.</p>
+            <h1>Features</h1>
         </header>
         <section class="features">
-            <div class="section-head fade-up">
-                <h2 class="section-title">Release Tracks Overview</h2>
-                <p class="section-sub">Pick the build track that fits how you use Instagram.</p>
-            </div>
-            ${renderReleaseTracksSection(false)}
-        </section>
-        <section class="features">
-            <div class="section-head fade-up">
-                <h2 class="section-title">Core Capabilities</h2>
-                <p class="section-sub">Practical client modifications without background trackers or root requirements.</p>
-            </div>
+            <h2 class="section-title fade-up">Core Capabilities</h2>
             <div class="grid">
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-ban"></i></div>
+                    <div class="card-icon">${faIcon("fa-solid fa-ban")}</div>
                     <h3>Ad-Free Browsing (PawGram X)</h3>
                     <p>Strips sponsored feed cards, interrupting story ads, and promoted reels natively.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-eye-slash"></i></div>
+                    <div class="card-icon">${faIcon("fa-solid fa-eye-slash")}</div>
                     <h3>Ghost Mode (PawGram X)</h3>
                     <p>Watch stories, read DMs, and hide typing status privately without sending receipts.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-face-smile"></i></div>
+                    <div class="card-icon">${faIcon("fa-solid fa-face-smile")}</div>
                     <h3>iOS Emojis &amp; Material Icons</h3>
                     <p>Apple Color Emoji rendering and clean Material icons on PawGram X (temporarily paused on CI while the patcher stabilizes).</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-folder-open"></i></div>
+                    <div class="card-icon">${faIcon("fa-solid fa-folder-open")}</div>
                     <h3>Developer Options &amp; Config Access</h3>
                     <p>Unlocked Developer Options and Document Provider support for importing and exporting MobileConfig backups on both CI and X.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-mobile-screen"></i></div>
+                    <div class="card-icon">${faIcon("fa-brands fa-android")}</div>
                     <h3>Clone &amp; Unclone Packaging</h3>
                     <p>PawGram CI ships as Unclone only for fast automated builds; PawGram X supports both Clone and Unclone installs.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-brands fa-telegram"></i></div>
+                    <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
                     <h3>PawDownloader Integration</h3>
-                    <p>Save posts, carousels, and reels cleanly through the companion PawDownloader Telegram bot.</p>
+                    <p>Save posts, carousels, and reels via the companion PawDownloader bot (<strong>@PawDownloaderRobot</strong>).</p>
                 </div>
             </div>
         </section>
         <section class="community fade-up">
-            <h2>Ready to install?</h2>
-            <p>Head to the Download Hub to grab PawGram CI (Unclone) or PawGram X builds.</p>
+            <h2>Downloads &amp; Source</h2>
             <div class="btn-group">
-                <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Open Download Hub</a>
-                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-github"></i> View Source</a>
+                <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
+                <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-github")} View Source</a>
             </div>
         </section>
     `,
@@ -170,60 +154,77 @@ const pages = {
     return renderWikiHub();
   },
   download: `
-        <header class="hero fade-up">
-            <div class="hero-badge"><i class="fa-solid fa-download"></i> Official Downloads</div>
-            <h1>Download <span>PawGram</span>.</h1>
-            <p>Choose between <strong>PawGram CI</strong> (fast, minimal unclone builds with automated base updates) and <strong>PawGram X</strong> (full-featured builds with ad removal, Ghost Mode, Material icons, and iOS emojis).</p>
-        </header>
-        <section class="features">
-            <div class="section-head fade-up">
-                <h2 class="section-title">Choose Your Release Track</h2>
-                <p class="section-sub">Compare tracks before installing. Unclone builds replace stock Instagram; Clone builds install side-by-side.</p>
+        <section class="download-top-section" aria-label="GitHub Releases">
+            <div class="dl-page-head fade-up">
+                <div class="dl-page-title-group">
+                    <h1>Download PawGram</h1>
+                </div>
+                <a href="https://github.com/pawjects/PawGram/releases" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-github")} All Releases</a>
             </div>
+            <div id="downloadNotice" aria-live="polite">
+                <div class="dl-releases-stack">
+                    <div class="dl-release-card dl-release-card-latest" aria-busy="true">
+                        <div class="dl-release-head">
+                            <div class="dl-release-title-row">
+                                <span class="dl-skeleton-bar dl-skeleton-title"></span>
+                                <span class="dl-skeleton-bar dl-skeleton-pill"></span>
+                            </div>
+                            <span class="dl-skeleton-bar dl-skeleton-pill"></span>
+                        </div>
+                        <div class="dl-release-body dl-skeleton-body">
+                            <span class="dl-skeleton-bar dl-skeleton-line-short"></span>
+                            <span class="dl-skeleton-bar dl-skeleton-line"></span>
+                            <span class="dl-skeleton-bar dl-skeleton-line"></span>
+                            <span class="dl-skeleton-bar dl-skeleton-line-short"></span>
+                        </div>
+                        <div class="dl-release-actions">
+                            <span class="dl-skeleton-bar dl-skeleton-btn"></span>
+                            <span class="dl-skeleton-bar dl-skeleton-btn"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="features">
+            <h2 class="section-title fade-up">Release Tracks</h2>
             ${renderReleaseTracksSection(true)}
         </section>
         <section class="features">
-            <div class="section-head fade-up">
-                <h2 class="section-title">Latest Releases &amp; Archive</h2>
-                <p class="section-sub">Direct APK links for current and archived builds, plus companion Telegram tools.</p>
-            </div>
+            <h2 class="section-title fade-up">Archive &amp; Community</h2>
             <div class="grid">
-                <div class="card fade-up download-notice" id="downloadNotice">
-                    <p class="notice-loading">Loading PawGram CI release changelog from GitHub...</p>
-                </div>
                 <div class="version-history-container fade-up" id="versionHistory"></div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-brands fa-telegram"></i></div>
+                    <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
                     <h3>Telegram Channel (@pawgramapp)</h3>
-                    <p>Get instant CI build drops, PawGram X release notes, and direct community support.</p>
+                    <p>CI build drops, PawGram X release notes, and support.</p>
                     <div class="btn-group">
-                        <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> Open @pawgramapp</a>
+                        <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-telegram")} Open @pawgramapp</a>
                     </div>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-solid fa-arrow-down"></i></div>
-                    <h3>PawDownloader Bot</h3>
-                    <p>Save Instagram reels, stories, and posts cleanly via our companion Telegram bot.</p>
+                    <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
+                    <h3>PawDownloader (@PawDownloaderRobot)</h3>
+                    <p>Save Instagram reels, stories, and posts via Telegram.</p>
                     <div class="btn-group">
-                        <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-brands fa-telegram"></i> Open PawDownloader</a>
+                        <a href="https://t.me/PawDownloaderRobot" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-telegram")} Open @PawDownloaderRobot</a>
                     </div>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon"><i class="fa-brands fa-github"></i></div>
+                    <div class="card-icon">${faIcon("fa-brands fa-github")}</div>
                     <h3>GitHub Repository</h3>
-                    <p>Inspect patch references, CI release workflows, and config documentation.</p>
+                    <p>Patch references, CI workflows, and config documentation.</p>
                     <div class="btn-group">
-                        <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-solid fa-code-branch"></i> View Repository</a>
+                        <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-solid fa-terminal")} View Repository</a>
                     </div>
                 </div>
             </div>
         </section>
         <section class="community fade-up">
             <h2>Before you install</h2>
-            <p>Back up your existing <code>mc_overrides.json</code> config before switching tracks. If installing <strong>PawGram CI (Unclone)</strong>, uninstall stock Instagram first to avoid signature conflicts.</p>
+            <p>Back up <code>mc_overrides.json</code> before switching tracks. Uninstall stock Instagram before installing <strong>PawGram CI (Unclone)</strong> to avoid signature conflicts.</p>
             <div class="btn-group">
-                <a href="#wiki/guides/config-guide" class="btn btn-primary"><i class="fa-solid fa-file-code"></i> Config Apply Guide</a>
-                <a href="#features" class="btn btn-secondary"><i class="fa-solid fa-sliders"></i> Review Features</a>
+                <a href="#wiki/guides/config-guide" class="btn btn-primary">${faIcon("fa-solid fa-file-lines")} Config Apply Guide</a>
+                <a href="#features" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Review Features</a>
             </div>
         </section>
     `,
@@ -246,7 +247,7 @@ function renderNav(activeId) {
       const isActive = item.id === activeId;
       return `
         <a href="#${item.id}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
-            <i class="fa-solid ${item.icon}" aria-hidden="true"></i>
+            ${faIcon(item.icon)}
             <span>${item.label}</span>
         </a>`;
     })
@@ -256,11 +257,7 @@ function renderNav(activeId) {
     <header class="top-nav">
         <div class="top-nav-inner">
             <a class="logo" href="#home" aria-label="PawGram Home">
-                <span class="logo-mark" aria-hidden="true">
-                    <span class="logo-mark-inner">
-                        <i class="fa-solid fa-paw"></i>
-                    </span>
-                </span>
+                <img src="pawgram-icon.png" alt="PawGram" class="logo-icon" width="30" height="30" />
                 <span>PawGram</span>
             </a>
             <nav class="nav-links" aria-label="Primary navigation">
@@ -274,7 +271,7 @@ function renderNav(activeId) {
                 aria-expanded="false"
                 aria-controls="mobileDrawer"
             >
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                ${faIcon("fa-solid fa-bars")}
             </button>
         </div>
     </header>
@@ -283,7 +280,7 @@ function renderNav(activeId) {
         <div class="mobile-drawer-head">
             <span class="mobile-drawer-title">Menu</span>
             <button type="button" class="mobile-drawer-close" id="mobileDrawerClose" aria-label="Close navigation menu">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                ${faIcon("fa-solid fa-xmark")}
             </button>
         </div>
         <nav class="mobile-drawer-nav">
@@ -296,23 +293,9 @@ function renderNav(activeId) {
 function renderFooter() {
   return `
     <footer class="fade-up">
-        <div class="footer-links">
-            <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="Telegram @pawgramapp">
-                <i class="fa-brands fa-telegram" aria-hidden="true"></i> @pawgramapp
-            </a>
-            <a href="https://t.me/pawdownloaderbot" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="PawDownloader Bot">
-                <i class="fa-solid fa-arrow-down" aria-hidden="true"></i> PawDownloader
-            </a>
-            <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="GitHub Repository">
-                <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
-            </a>
-            <a href="https://pawjects.github.io/" target="_blank" rel="noopener" class="btn btn-secondary" aria-label="PAWJECTS Official Site">
-                <i class="fa-solid fa-globe" aria-hidden="true"></i> pawjects.github.io
-            </a>
-        </div>
         <div class="footer-copy">
-            <p>Maintained by PAWJECTS.</p>
-            <p>© 2026 PAWJECTS. PawGram is an independent community project and is not affiliated with Instagram or Meta Platforms, Inc.</p>
+            <p>Maintained by <a href="https://pawjects.github.io/" target="_blank" rel="noopener">pawjects</a>.</p>
+            <p>© 2026 pawjects. PawGram is an independent community project and is not affiliated with Instagram or Meta Platforms, Inc.</p>
             <p class="footer-credits">Credits: <a href="https://github.com/mamiiblt/instafel" target="_blank" rel="noopener">Instafel</a></p>
         </div>
     </footer>
@@ -458,10 +441,10 @@ function renderLatestReleaseCard(release) {
             <div class="notice-head">
                 <div class="notice-head-top">
                     <h3>PawGram ${escapeHtml(release.version || "")}</h3>
-                    <span class="release-badge release-badge-latest"><i class="fa-solid fa-star"></i> Latest Release</span>
+                    <span class="release-badge release-badge-latest">${faIcon("fa-solid fa-star")} Latest Release</span>
                 </div>
                 ${release.title ? `<p>${escapeHtml(release.title)}</p>` : ""}
-                ${releaseDate ? `<span class="release-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(releaseDate)}</span>` : ""}
+                ${releaseDate ? `<span class="release-date">${faIcon("fa-solid fa-calendar")} ${escapeHtml(releaseDate)}</span>` : ""}
             </div>
             ${
               release.base
@@ -485,7 +468,7 @@ function renderLatestReleaseCard(release) {
                 ${downloads
                   .map(
                     (dl) =>
-                      `<a class="btn btn-primary" href="${escapeHtml(dl.url)}" target="_blank" rel="noopener"${dl.file ? ` title="${escapeHtml(dl.file)}"` : ""}><i class="fa-solid fa-arrow-up-right-from-square"></i> <span class="download-btn-text"><span>${escapeHtml(dl.label)}</span>${dl.file ? `<small class="download-btn-file">${escapeHtml(dl.file)}</small>` : ""}</span></a>`,
+                      `<a class="btn btn-primary" href="${escapeHtml(dl.url)}" target="_blank" rel="noopener"${dl.file ? ` title="${escapeHtml(dl.file)}"` : ""}>${faIcon("fa-solid fa-arrow-up-right-from-square")} <span class="download-btn-text"><span>${escapeHtml(dl.label)}</span>${dl.file ? `<small class="download-btn-file">${escapeHtml(dl.file)}</small>` : ""}</span></a>`,
                   )
                   .join("")}
             </div>`
@@ -512,15 +495,15 @@ function renderOlderReleaseItem(release) {
                         ${release.title ? `<p class="version-item-subtitle">${escapeHtml(release.title)}</p>` : ""}
                     </div>
                     <div class="version-item-meta">
-                        ${release.base ? `<span class="version-meta-chip"><i class="fa-solid fa-layer-group"></i> Base: ${escapeHtml(release.base)}</span>` : ""}
-                        ${release.architecture ? `<span class="version-meta-chip"><i class="fa-solid fa-microchip"></i> ${escapeHtml(release.architecture)}</span>` : ""}
-                        ${releaseDate ? `<span class="version-meta-chip"><i class="fa-regular fa-calendar"></i> ${escapeHtml(releaseDate)}</span>` : ""}
+                        ${release.base ? `<span class="version-meta-chip">${faIcon("fa-solid fa-layer-group")} Base: ${escapeHtml(release.base)}</span>` : ""}
+                        ${release.architecture ? `<span class="version-meta-chip">${faIcon("fa-solid fa-microchip")} ${escapeHtml(release.architecture)}</span>` : ""}
+                        ${releaseDate ? `<span class="version-meta-chip">${faIcon("fa-solid fa-calendar")} ${escapeHtml(releaseDate)}</span>` : ""}
                     </div>
                 </div>
                 ${
                   changelogs.length
                     ? `<details class="version-changelog-details">
-                    <summary><i class="fa-solid fa-list-ul"></i> Changelog (${changelogs.length} ${changelogs.length === 1 ? "item" : "items"})</summary>
+                    <summary>${faIcon("fa-solid fa-list-ul")} Changelog (${changelogs.length} ${changelogs.length === 1 ? "item" : "items"})</summary>
                     <ul class="version-changelog-list">
                         ${changelogs.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
                     </ul>
@@ -533,7 +516,7 @@ function renderOlderReleaseItem(release) {
                     ${downloads
                       .map(
                         (dl) =>
-                          `<a class="btn btn-secondary" href="${escapeHtml(dl.url)}" target="_blank" rel="noopener"${dl.file ? ` title="${escapeHtml(dl.file)}"` : ""}><i class="fa-solid fa-download"></i> <span class="download-btn-text"><span>${escapeHtml(dl.label)}</span>${dl.file ? `<small class="download-btn-file">${escapeHtml(dl.file)}</small>` : ""}</span></a>`,
+                          `<a class="btn btn-secondary" href="${escapeHtml(dl.url)}" target="_blank" rel="noopener"${dl.file ? ` title="${escapeHtml(dl.file)}"` : ""}>${faIcon("fa-solid fa-download")} <span class="download-btn-text"><span>${escapeHtml(dl.label)}</span>${dl.file ? `<small class="download-btn-file">${escapeHtml(dl.file)}</small>` : ""}</span></a>`,
                       )
                       .join("")}
                 </div>`
@@ -596,13 +579,13 @@ function renderVersionHistoryListMarkup() {
             ${
               remaining > 0
                 ? `<button type="button" class="btn btn-secondary" id="showMoreVersionsBtn">
-                    <i class="fa-solid fa-chevron-down"></i> Show ${Math.min(remaining, OLDER_VERSIONS_STEP)} More (${remaining} remaining)
+                    ${faIcon("fa-solid fa-chevron-down")} Show ${Math.min(remaining, OLDER_VERSIONS_STEP)} More (${remaining} remaining)
                 </button>
                 <button type="button" class="btn btn-secondary" id="showAllVersionsBtn">
-                    <i class="fa-solid fa-layer-group"></i> Show All (${filtered.length})
+                    ${faIcon("fa-solid fa-layer-group")} Show All (${filtered.length})
                 </button>`
                 : `<button type="button" class="btn btn-secondary" id="collapseVersionsBtn">
-                    <i class="fa-solid fa-chevron-up"></i> Show Less
+                    ${faIcon("fa-solid fa-chevron-up")} Show Less
                 </button>`
             }
         </div>`
@@ -673,14 +656,11 @@ function renderVersionHistory(olderReleases) {
   if (!olderReleases.length) {
     return `
             <div class="version-history-header">
-                <div>
-                    <h3><i class="fa-solid fa-clock-rotate-left"></i> Older Versions</h3>
-                    <p>Previous builds remain accessible here for compatibility or rollback.</p>
-                </div>
+                <h3>${faIcon("fa-solid fa-clock-rotate-left")} Older Versions</h3>
                 <span class="version-count-pill">${escapeHtml(countLabel)}</span>
             </div>
             <div class="card version-history-empty">
-                <p>No older versions are archived yet. When newer releases are added to <code>release-config.json</code>, previous builds will automatically appear here.</p>
+                <p>No older versions are archived yet.</p>
             </div>
         `;
   }
@@ -688,7 +668,7 @@ function renderVersionHistory(olderReleases) {
   const searchBarHtml =
     olderReleases.length > 3
       ? `<div class="version-history-search">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            ${faIcon("fa-solid fa-magnifying-glass")}
             <input
               type="search"
               id="versionSearchInput"
@@ -700,10 +680,7 @@ function renderVersionHistory(olderReleases) {
 
   return `
         <div class="version-history-header">
-            <div>
-                <h3><i class="fa-solid fa-clock-rotate-left"></i> Older Versions</h3>
-                <p>Previous builds remain accessible here for compatibility or rollback.</p>
-            </div>
+            <h3>${faIcon("fa-solid fa-clock-rotate-left")} Older Versions</h3>
             <span class="version-count-pill">${escapeHtml(countLabel)}</span>
         </div>
         ${searchBarHtml}
@@ -963,10 +940,10 @@ function renderCiReleaseRow(release, isLatest) {
     ? assets
         .map((asset, idx) => {
           const isPrimary = isLatest && idx === 0;
-          return `<a class="ci-dl-link${isPrimary ? " ci-dl-link-primary" : ""}" href="${escapeHtml(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}"><i class="fa-solid fa-download" aria-hidden="true"></i><span>${escapeHtml(asset.shortLabel || asset.arch)}</span>${asset.sizeFormatted ? `<span class="ci-dl-size">${escapeHtml(asset.sizeFormatted)}</span>` : ""}</a>`;
+          return `<a class="ci-dl-link${isPrimary ? " ci-dl-link-primary" : ""}" href="${escapeHtml(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}">${faIcon("fa-solid fa-download")}<span>${escapeHtml(asset.shortLabel || asset.arch)}</span>${asset.sizeFormatted ? `<span class="ci-dl-size">${escapeHtml(asset.sizeFormatted)}</span>` : ""}</a>`;
         })
         .join("")
-    : `<a class="ci-dl-link" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i><span>View Release</span></a>`;
+    : `<a class="ci-dl-link" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener">${faIcon("fa-brands fa-github")}<span>View Release</span></a>`;
 
   return `
     <div class="ci-release-row${isLatest ? " ci-release-row-latest" : ""}">
@@ -992,7 +969,7 @@ function renderCiChangelogListHtml(releases, limit = 10) {
       <div class="ci-changelog-list">
         <div class="ci-changelog-empty">
           <span>Unable to reach GitHub Releases right now. Download CI APKs directly on GitHub.</span>
-          <a class="ci-dl-link" href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i><span>GitHub Releases</span></a>
+          <a class="ci-dl-link" href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener">${faIcon("fa-brands fa-github")}<span>GitHub Releases</span></a>
         </div>
       </div>
     `;
@@ -1005,37 +982,190 @@ function renderCiChangelogListHtml(releases, limit = 10) {
   `;
 }
 
-function renderFullCiChangelogCard(releases, source) {
-  const statusNote =
-    source === "stale-cache"
-      ? "Showing cached release list (GitHub API temporarily rate-limited)."
-      : "Synced from GitHub Releases · Cached for 10 min.";
+function formatGitHubReleaseBody(rawBody) {
+  const normalized = String(rawBody || "")
+    .replace(/\r\n?/g, "\n")
+    .trim();
+  if (!normalized) {
+    return '<span class="dl-release-body-empty">No release notes provided for this build.</span>';
+  }
+  const escaped = escapeHtml(normalized);
+  return escaped
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\n/g, "<br>");
+}
+
+function getDownloadAssetDisplayLabel(asset) {
+  if (asset.arch === "arm64-v8a") return "Download arm64-v8a (armv8a)";
+  if (asset.arch === "armabi-v7a") return "Download armeabi-v7a (armv7a)";
+  return `Download ${asset.shortLabel || asset.name}`;
+}
+
+function renderDownloadAssetButtons(release, isLatest) {
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  if (!assets.length) {
+    return `
+      <div class="dl-release-actions">
+        <a class="btn ${isLatest ? "btn-primary" : "btn-secondary"}" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener">
+          ${faIcon("fa-brands fa-github")}
+          <span>Open Release on GitHub</span>
+        </a>
+      </div>
+    `;
+  }
 
   return `
-    <div class="ci-changelog-section">
-      <div class="notice-head">
-        <div class="notice-head-top">
-          <div class="version-item-top">
-            <h3>PawGram CI (Unclone)</h3>
-            <span class="track-tag track-tag-accent">CI Release Changelog</span>
+    <div class="dl-release-actions">
+      ${assets
+        .map((asset, idx) => {
+          const btnClass =
+            isLatest && idx === 0 ? "btn btn-primary" : "btn btn-secondary";
+          const metaLine = asset.sizeFormatted
+            ? `${asset.name} · ${asset.sizeFormatted}`
+            : asset.name;
+          return `<a class="${btnClass}" href="${escapeHtml(asset.url)}" target="_blank" rel="noopener" title="${escapeHtml(asset.name)}">${faIcon("fa-solid fa-download")} <span class="download-btn-text"><span>${escapeHtml(getDownloadAssetDisplayLabel(asset))}</span><small class="download-btn-file">${escapeHtml(metaLine)}</small></span></a>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function renderDownloadLatestReleaseCard(release) {
+  const formattedDate = formatPublishedDate(release.publishedAt);
+  const displayTitle = release.name || release.tagName;
+  const showTagChip =
+    release.tagName &&
+    release.name &&
+    release.name.toLowerCase() !== release.tagName.toLowerCase();
+
+  return `
+    <article class="dl-release-card dl-release-card-latest">
+      <div class="dl-release-head">
+        <div class="dl-release-title-wrap">
+          <div class="dl-release-title-row">
+            <h2>${escapeHtml(displayTitle)}</h2>
+            ${showTagChip ? `<span class="track-tag">${escapeHtml(release.tagName)}</span>` : ""}
+            <span class="ci-release-latest-pill">${release.prerelease ? "Latest Pre-release" : "Latest"}</span>
+            ${release.baseVersion ? `<span class="ci-release-base">Base ${escapeHtml(release.baseVersion)}</span>` : ""}
           </div>
-          <span class="release-badge"><i class="fa-brands fa-github" aria-hidden="true"></i> ${releases.length ? `${releases.length} Recent` : "GitHub Releases"}</span>
+          ${formattedDate ? `<span class="dl-release-date">${faIcon("fa-solid fa-calendar")} Published ${escapeHtml(formattedDate)}</span>` : ""}
         </div>
-        <p>${escapeHtml(statusNote)}</p>
+        <a class="dl-gh-link" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener">
+          ${faIcon("fa-brands fa-github")} View on GitHub
+        </a>
       </div>
-      <ul class="ci-capabilities-compact">
-        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Regular automated Instagram base updates (<code>armabi-v7a</code> &amp; <code>arm64-v8a</code>)</span></li>
-        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Unlocked Developer Options &amp; Latest Metaconfig Flags</span></li>
-        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Injected Document Provider (unlocked config import/export folder)</span></li>
-      </ul>
-      <div class="track-note" role="note">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <span>iOS emojis and Clone builds are temporarily paused in CI builds until patcher stability is restored.</span>
+      <div class="dl-release-body">${formatGitHubReleaseBody(release.body)}</div>
+      ${renderDownloadAssetButtons(release, true)}
+    </article>
+  `;
+}
+
+function renderDownloadOlderReleaseAccordion(release) {
+  const formattedDate = formatPublishedDate(release.publishedAt);
+  const displayTitle = release.name || release.tagName;
+  const assetCount = Array.isArray(release.assets) ? release.assets.length : 0;
+
+  return `
+    <details class="dl-release-accordion">
+      <summary>
+        <div class="ci-release-primary">
+          <span class="ci-release-tag">${escapeHtml(displayTitle)}</span>
+          ${release.baseVersion ? `<span class="ci-release-base">Base ${escapeHtml(release.baseVersion)}</span>` : ""}
+          ${release.prerelease ? '<span class="track-tag">Pre-release</span>' : ""}
+        </div>
+        <div class="dl-accordion-meta">
+          ${formattedDate ? `<span>${escapeHtml(formattedDate)}</span>` : ""}
+          ${assetCount ? `<span>${assetCount} APK${assetCount === 1 ? "" : "s"}</span>` : ""}
+          ${faIcon("fa-solid fa-chevron-down", "dl-accordion-chevron")}
+        </div>
+      </summary>
+      <div class="dl-accordion-content">
+        <div class="dl-release-body">${formatGitHubReleaseBody(release.body)}</div>
+        ${renderDownloadAssetButtons(release, false)}
+        <div class="dl-accordion-footer">
+          <a class="dl-gh-link" href="${escapeHtml(release.htmlUrl)}" target="_blank" rel="noopener">
+            ${faIcon("fa-brands fa-github")} View ${escapeHtml(release.tagName)} on GitHub
+          </a>
+        </div>
       </div>
-      ${renderCiChangelogListHtml(releases, 10)}
-      <div class="ci-changelog-footer">
-        <span>Each release includes direct APK assets when available.</span>
-        <a href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener">All releases on GitHub &rarr;</a>
+    </details>
+  `;
+}
+
+function renderDownloadReleasesSkeleton() {
+  return `
+    <div class="dl-releases-stack">
+      <div class="dl-release-card dl-release-card-latest" aria-busy="true">
+        <div class="dl-release-head">
+          <div class="dl-release-title-row">
+            <span class="dl-skeleton-bar dl-skeleton-title"></span>
+            <span class="dl-skeleton-bar dl-skeleton-pill"></span>
+          </div>
+          <span class="dl-skeleton-bar dl-skeleton-pill"></span>
+        </div>
+        <div class="dl-release-body dl-skeleton-body">
+          <span class="dl-skeleton-bar dl-skeleton-line-short"></span>
+          <span class="dl-skeleton-bar dl-skeleton-line"></span>
+          <span class="dl-skeleton-bar dl-skeleton-line"></span>
+          <span class="dl-skeleton-bar dl-skeleton-line-short"></span>
+        </div>
+        <div class="dl-release-actions">
+          <span class="dl-skeleton-bar dl-skeleton-btn"></span>
+          <span class="dl-skeleton-bar dl-skeleton-btn"></span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDownloadReleasesError() {
+  return `
+    <div class="dl-error-card" role="alert">
+      <div class="dl-error-head">
+        ${faIcon("fa-solid fa-triangle-exclamation")}
+        <span>Unable to load GitHub Releases right now</span>
+      </div>
+      <p>The GitHub API may be temporarily rate-limited or unreachable from your network. You can retry or download the latest APKs directly from GitHub Releases.</p>
+      <div class="btn-group">
+        <a class="btn btn-primary" href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener">
+          ${faIcon("fa-brands fa-github")} Open GitHub Releases
+        </a>
+        <button type="button" class="btn btn-secondary" id="retryReleasesBtn">
+          ${faIcon("fa-solid fa-rotate-right")} Retry
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderDownloadReleasesView(releases, source) {
+  const list = Array.isArray(releases) ? releases : [];
+  if (!list.length) {
+    return renderDownloadReleasesError();
+  }
+
+  const [latest, ...older] = list;
+  const statusNote =
+    source === "stale-cache"
+      ? "Showing cached releases (GitHub API temporarily rate-limited)."
+      : `Synced from GitHub Releases · ${list.length} release${list.length === 1 ? "" : "s"} loaded`;
+
+  return `
+    <div class="dl-releases-stack">
+      ${renderDownloadLatestReleaseCard(latest)}
+      ${
+        older.length
+          ? `<div class="dl-older-heading">
+              <span>Previous Releases (${older.length})</span>
+              <span>Tap to expand changelog &amp; APKs</span>
+            </div>
+            ${older.map(renderDownloadOlderReleaseAccordion).join("")}`
+          : ""
+      }
+      <div class="dl-sync-note">
+        <span>${escapeHtml(statusNote)}</span>
+        <a href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener">View full release history on GitHub &rarr;</a>
       </div>
     </div>
   `;
@@ -1053,10 +1183,19 @@ async function syncCiChangelogMounts() {
   });
 }
 
-async function loadDownloadNotice() {
+async function loadDownloadNotice(forceRefresh = false) {
   const el = document.getElementById("downloadNotice");
   const historyEl = document.getElementById("versionHistory");
   if (!el) return;
+
+  if (forceRefresh) {
+    try {
+      window.localStorage.removeItem(GITHUB_RELEASES_CACHE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    el.innerHTML = renderDownloadReleasesSkeleton();
+  }
 
   const [ghResult, archiveResult] = await Promise.allSettled([
     fetchCiReleases(),
@@ -1067,15 +1206,20 @@ async function loadDownloadNotice() {
   ]);
 
   if (ghResult.status === "fulfilled" && ghResult.value) {
-    el.innerHTML = renderFullCiChangelogCard(
+    el.innerHTML = renderDownloadReleasesView(
       ghResult.value.releases,
       ghResult.value.source,
     );
   } else {
-    el.innerHTML = renderFullCiChangelogCard([], "fallback");
+    el.innerHTML = renderDownloadReleasesError();
   }
 
-  if (historyEl) {
+  const retryBtn = document.getElementById("retryReleasesBtn");
+  if (retryBtn) {
+    retryBtn.addEventListener("click", () => loadDownloadNotice(true));
+  }
+
+  if (historyEl && !forceRefresh) {
     if (archiveResult.status === "fulfilled") {
       const archivedReleases = normalizeReleases(archiveResult.value);
       historyEl.innerHTML = renderVersionHistory(archivedReleases);
@@ -1112,7 +1256,7 @@ const wikiCategories = {
           <p>PawGram Core represents the foundation of the PawGram project: a clean, performance-first Android client based directly on the official Instagram Alpha channel. It is engineered specifically for users who want refined aesthetics, buttery-smooth animations, and power-user developer tools without sacrificing system stability or daily battery life.</p>
           
           <div class="wiki-callout info">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-circle-info"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-circle-info")}</div>
             <p><strong>Weekly Release Cadence:</strong> PawGram Core is updated weekly to incorporate upstream Instagram Alpha optimizations while continuously maintaining our custom patch set.</p>
           </div>
 
@@ -1137,7 +1281,7 @@ const wikiCategories = {
           <p>Traditional Instagram feeds are heavily saturated with sponsored posts, interruptive story advertisements, and algorithmic marketing promotions. PawGram strips these injections natively at the application level.</p>
 
           <div class="wiki-callout tip">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-shield-halved")}</div>
             <p><strong>Zero Interruption:</strong> Ad suppression happens before views are instantiated, conserving mobile bandwidth and accelerating timeline scrolling speeds.</p>
           </div>
 
@@ -1152,7 +1296,7 @@ const wikiCategories = {
       {
         id: "developer-options",
         title: "Developer Options & Internal Menus",
-        icon: "fa-solid fa-screwdriver-wrench",
+        icon: "fa-solid fa-terminal",
         readTime: "3 min read",
         shortDesc:
           "Access Meta's internal alpha switches and developer preferences.",
@@ -1161,8 +1305,8 @@ const wikiCategories = {
           <p>PawGram hooks into internal user session verifications to force-unlock Meta's hidden Developer Options menu. This unlocks deep client-side toggles normally restricted to internal Meta test teams.</p>
 
           <div class="wiki-callout tip">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-lightbulb"></i></div>
-            <p><strong>How to Access:</strong> Simply long-press the <strong>Home icon (🏠)</strong> on PawGram's bottom navigation bar. The Developer Options panel will immediately open.</p>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-lightbulb")}</div>
+            <p><strong>How to Access:</strong> Simply long-press the <strong>Home icon</strong> on PawGram's bottom navigation bar. The Developer Options panel will immediately open.</p>
           </div>
 
           <h2>What You Can Configure</h2>
@@ -1177,7 +1321,7 @@ const wikiCategories = {
       {
         id: "ios-emojis",
         title: "Native iOS Emojis & Typography",
-        icon: "fa-brands fa-apple",
+        icon: "fa-solid fa-face-smile",
         readTime: "2 min read",
         shortDesc:
           "Apple Color Emoji integration across chats, comments, and stories without root.",
@@ -1186,7 +1330,7 @@ const wikiCategories = {
           <p>Android devices often render system emojis differently across OEMs (Samsung, Xiaomi, Google Pixel, etc.), causing mismatched expressions and layout bugs. PawGram replaces Instagram's default font resource with Apple Color Emoji glyphs directly inside the APK.</p>
 
           <div class="wiki-callout info">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-font"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-font")}</div>
             <p><strong>Byte-Level Replacement:</strong> Injected directly into <code>IGBetaUIv9_Regular.ttf</code> in the APK assets. No root access, Magisk modules, or third-party font keyboards are required.</p>
           </div>
 
@@ -1210,7 +1354,7 @@ const wikiCategories = {
           <p>PawGram is compiled with an independent application package name: <code>paw.instagram.android</code>. This provides complete sandbox separation from the official Google Play release.</p>
 
           <div class="wiki-callout tip">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-check"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-circle-check")}</div>
             <p><strong>Independent Data Storage:</strong> PawGram keeps its own cache, authentication credentials, and database files. You can safely run both applications simultaneously on the same device.</p>
           </div>
 
@@ -1226,7 +1370,7 @@ const wikiCategories = {
   x: {
     id: "x",
     name: "PawGram X",
-    icon: "fa-solid fa-spider",
+    icon: "fa-solid fa-flask",
     badge: "Experimental Edition",
     color: "var(--accent)",
     tagline:
@@ -1237,7 +1381,7 @@ const wikiCategories = {
       {
         id: "overview",
         title: "PawGram X Overview",
-        icon: "fa-solid fa-spider",
+        icon: "fa-solid fa-flask",
         readTime: "2 min read",
         shortDesc:
           "Experimental branch scope, release schedule, and power-user focus.",
@@ -1246,7 +1390,7 @@ const wikiCategories = {
           <p>PawGram X is the dedicated testing ground for experimental features, unconventional patches, and power-user configurations. While PawGram Core focuses on daily-driver rock-solid stability, PawGram X explores advanced privacy enhancements, font options, and MetaConfig tools.</p>
 
           <div class="wiki-callout purple">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-flask"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-flask")}</div>
             <p><strong>Monthly Release Cadence:</strong> PawGram X follows a monthly cycle to allow thorough development, validation, and testing of complex bytecode modifications.</p>
           </div>
 
@@ -1270,7 +1414,7 @@ const wikiCategories = {
           <p>Instagram uses a client configuration system called <em>MobileConfig</em> (MetaConfig) to remotely toggle features, UI layouts, and test algorithms. PawGram X gives users the ability to override these parameters directly via <code>mc_overrides.json</code>.</p>
 
           <div class="wiki-callout purple">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-gear"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-gear")}</div>
             <p><strong>Custom Overrides:</strong> Store custom JSON configs inside <code>/data/files/mobileconfig/mc_overrides.json</code> to persist your preferred flag state across reboots.</p>
           </div>
 
@@ -1285,7 +1429,7 @@ const wikiCategories = {
       {
         id: "ghost-mode",
         title: "Ghost DM & Stealth Story Viewing",
-        icon: "fa-regular fa-eye-slash",
+        icon: "fa-solid fa-eye-slash",
         readTime: "2 min read",
         shortDesc: "Unseen message reading and incognito story viewing.",
         content: `
@@ -1293,7 +1437,7 @@ const wikiCategories = {
           <p>Ghost Mode in PawGram X provides experimental privacy controls designed to prevent the client from sending interaction signals back to Meta's servers.</p>
 
           <div class="wiki-callout purple">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-ghost"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-eye-slash")}</div>
             <p><strong>Read Receipt Suppression:</strong> When enabled, opening direct messages will not dispatch a "Seen" status notification to the sender.</p>
           </div>
 
@@ -1316,7 +1460,7 @@ const wikiCategories = {
           <p>In standard Instagram, many story fonts and typographic styles are region-restricted, device-locked, or hidden behind server-side A/B tests. PawGram X force-unlocks the full palette of story fonts for all users.</p>
 
           <div class="wiki-callout purple">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-pen-nib"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-pen-nib")}</div>
             <p><strong>Express Yourself:</strong> Access creative typefaces, elegant scripts, and distinct headline fonts directly in your story editor toolbar.</p>
           </div>
 
@@ -1331,7 +1475,7 @@ const wikiCategories = {
       {
         id: "config-management",
         title: "Config Import & Export",
-        icon: "fa-solid fa-file-export",
+        icon: "fa-solid fa-folder-open",
         readTime: "2 min read",
         shortDesc: "Backup and restore custom MetaConfig configurations.",
         content: `
@@ -1339,7 +1483,7 @@ const wikiCategories = {
           <p>Manually adjusting dozens of MetaConfig flags can be tedious. PawGram X includes built-in config import and export handling, making it effortless to backup or share your preferred setups.</p>
 
           <div class="wiki-callout tip">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-file-arrow-up"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-file-export")}</div>
             <p><strong>One-Click Sharing:</strong> Export your tuned flags to a clean JSON file and share it with friends in the PawGram Telegram community.</p>
           </div>
 
@@ -1355,7 +1499,7 @@ const wikiCategories = {
   comparison: {
     id: "comparison",
     name: "Feature Comparison",
-    icon: "fa-solid fa-table-columns",
+    icon: "fa-solid fa-arrows-left-right",
     badge: "Matrix & Breakdown",
     color: "var(--ig-pink)",
     tagline:
@@ -1366,7 +1510,7 @@ const wikiCategories = {
       {
         id: "matrix",
         title: "Core vs PawGram X Comparison Matrix",
-        icon: "fa-solid fa-code-compare",
+        icon: "fa-solid fa-arrows-left-right",
         readTime: "3 min read",
         shortDesc:
           "Side-by-side breakdown of features, update cycles, and differences.",
@@ -1375,7 +1519,7 @@ const wikiCategories = {
           <p>Both PawGram Core and PawGram X share the same high-performance base, but they serve different user preferences. Review the side-by-side breakdown below to find your ideal match.</p>
 
           <div class="wiki-callout info">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-paw"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-paw")}</div>
             <p><strong>Summary Recommendation:</strong> Choose <strong>PawGram Core</strong> if you want a reliable daily driver with weekly updates, ad removal, and iOS emojis. Choose <strong>PawGram X</strong> if you love tweaking MetaConfig flags and want experimental Ghost modes.</p>
           </div>
 
@@ -1399,7 +1543,7 @@ const wikiCategories = {
       {
         id: "config-guide",
         title: "Guide to Apply Config File (mc_overrides.json)",
-        icon: "fa-solid fa-file-code",
+        icon: "fa-solid fa-file-lines",
         readTime: "3 min read",
         shortDesc: "Step-by-step instructions for placing custom config files.",
         content: `
@@ -1424,7 +1568,7 @@ const wikiCategories = {
           <div class="wiki-code-block">mc_overrides.json</div>
 
           <div class="wiki-callout orange">
-            <div class="wiki-callout-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="wiki-callout-icon">${faIcon("fa-solid fa-triangle-exclamation")}</div>
             <p><strong>Important:</strong> If an older <code>mc_overrides.json</code> already exists in this folder, delete it before renaming the new one to prevent conflicts.</p>
           </div>
 
@@ -1448,7 +1592,7 @@ const wikiCategories = {
           <p>PawGram includes a specific modification that bypasses the base outdated popup. If you ever see this notice, simply ensure you have installed the latest update from our Telegram channel.</p>
 
           <h3>How do I access hidden Alpha features?</h3>
-          <p>Long-press the <strong>Home Icon (🏠)</strong> on PawGram's bottom navigation bar to open the Developer Options page and MetaConfig Flags panel.</p>
+          <p>Long-press the <strong>Home Icon</strong> on PawGram's bottom navigation bar to open the Developer Options page and MetaConfig Flags panel.</p>
 
           <h3>Why do some emojis look different?</h3>
           <p>We replaced Instagram's default <code>IGBetaUIv9_Regular.ttf</code> file with Apple Color Emojis, providing a native iOS emoji visual experience across the app without requiring root.</p>
@@ -1466,7 +1610,7 @@ function renderBreadcrumbs(crumbs, backLink = null, backLabel = null) {
   const listItems = crumbs
     .map((crumb, idx) => {
       const isLast = idx === crumbs.length - 1;
-      const iconHtml = crumb.icon ? `<i class="${crumb.icon}"></i> ` : "";
+      const iconHtml = crumb.icon ? `${faIcon(crumb.icon)} ` : "";
       if (isLast) {
         return `<li class="breadcrumb-item current" aria-current="page">${iconHtml}${escapeHtml(crumb.label)}</li>`;
       }
@@ -1474,14 +1618,14 @@ function renderBreadcrumbs(crumbs, backLink = null, backLabel = null) {
         <li class="breadcrumb-item">
           <a href="${crumb.href || "#"}">${iconHtml}${escapeHtml(crumb.label)}</a>
         </li>
-        <li class="breadcrumb-separator" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></li>
+        <li class="breadcrumb-separator" aria-hidden="true">${faIcon("fa-solid fa-chevron-right")}</li>
       `;
     })
     .join("");
 
   const backHtml = backLink
     ? `<a href="${backLink}" class="breadcrumb-back-pill" title="${escapeHtml(backLabel || "Back")}">
-         <i class="fa-solid fa-arrow-left"></i> <span>${escapeHtml(backLabel || "Back")}</span>
+         ${faIcon("fa-solid fa-arrow-left")} <span>${escapeHtml(backLabel || "Back")}</span>
        </a>`
     : "";
 
@@ -1504,8 +1648,8 @@ function renderComparisonTableHtml() {
             <thead style="background: var(--bg); border-bottom: 1px solid var(--border);">
                 <tr>
                     <th style="padding: 14px 18px; text-align: left; font-size: 0.9rem; color: var(--text);">Capability</th>
-                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);"><i class="fa-solid fa-bolt" style="color: var(--accent);"></i> PawGram CI (Unclone)</th>
-                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);"><i class="fa-solid fa-paw" style="color: var(--accent);"></i> PawGram X</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-bolt", "", "color: var(--accent); font-size: 15px;")} PawGram CI (Unclone)</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-paw", "", "color: var(--accent); font-size: 15px;")} PawGram X</th>
                 </tr>
             </thead>
             <tbody style="font-size: 0.88rem;">
@@ -1516,33 +1660,33 @@ function renderComparisonTableHtml() {
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options Unlocked</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Document Provider (Config Folder)</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ad Removal</td>
                     <td style="padding: 13px 18px; color: var(--muted);">—</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ghost Mode (DMs &amp; Stories)</td>
                     <td style="padding: 13px 18px; color: var(--muted);">—</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Material Icons</td>
                     <td style="padding: 13px 18px; color: var(--muted);">—</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Native iOS Emojis</td>
                     <td style="padding: 13px 18px; color: var(--warn); font-size: 0.8rem;">Temp. disabled</td>
-                    <td style="padding: 13px 18px; color: var(--success);"><i class="fa-solid fa-check"></i></td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr>
                     <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Package Options</td>
@@ -1582,15 +1726,11 @@ function renderWikiArticle(catId, artId) {
     <article class="features" style="max-width: 980px; margin: 0 auto 3rem;">
       <div class="wiki-article-card fade-up">
         <header class="wiki-article-header">
-          <div class="wiki-article-badge" style="color: ${cat.color};">
-            <i class="${cat.icon}"></i> ${escapeHtml(cat.name)}
-          </div>
           <h1>${escapeHtml(art.title)}</h1>
-          <p class="article-subtitle">${escapeHtml(art.shortDesc)}</p>
           <div class="wiki-article-meta">
-            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}</span>
-            <span><i class="fa-solid fa-layer-group"></i> ${escapeHtml(cat.badge)}</span>
-            <span><i class="fa-solid fa-mobile-screen"></i> Android Alpha</span>
+            <span>${faIcon("fa-solid fa-clock")} ${escapeHtml(art.readTime)}</span>
+            <span>${faIcon("fa-solid fa-layer-group")} ${escapeHtml(cat.badge)}</span>
+            <span>${faIcon("fa-brands fa-android")} Android Alpha</span>
           </div>
         </header>
 
@@ -1601,24 +1741,24 @@ function renderWikiArticle(catId, artId) {
         <footer class="wiki-nav-bar">
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
             <a href="#wiki/${cat.id}" class="btn btn-secondary">
-              <i class="fa-solid fa-arrow-left"></i> Back to ${escapeHtml(cat.name)}
+              ${faIcon("fa-solid fa-arrow-left")} Back to ${escapeHtml(cat.name)}
             </a>
             <a href="#wiki" class="btn btn-secondary">
-              <i class="fa-solid fa-book-open"></i> Wiki Index
+              ${faIcon("fa-solid fa-book-open")} Wiki Index
             </a>
           </div>
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
             ${
               prevArt
                 ? `<a href="#wiki/${cat.id}/${prevArt.id}" class="btn btn-secondary" title="${escapeHtml(prevArt.title)}">
-                     <i class="fa-solid fa-chevron-left"></i> Previous
+                     ${faIcon("fa-solid fa-chevron-left")} Previous
                    </a>`
                 : ""
             }
             ${
               nextArt
                 ? `<a href="#wiki/${cat.id}/${nextArt.id}" class="btn btn-primary" title="${escapeHtml(nextArt.title)}">
-                     Next <i class="fa-solid fa-chevron-right"></i>
+                     Next ${faIcon("fa-solid fa-chevron-right")}
                    </a>`
                 : ""
             }
@@ -1648,15 +1788,15 @@ function renderWikiCategory(catId) {
         <a href="#wiki/${cat.id}/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
             <div class="card-icon" style="color: ${cat.color}; background: rgba(255, 255, 255, 0.05);">
-              <i class="${art.icon}"></i>
+              ${faIcon(art.icon)}
             </div>
             <h3>${escapeHtml(art.title)}</h3>
             <p>${escapeHtml(art.shortDesc)}</p>
           </div>
           <div style="margin-top: 20px; display: flex; align-items: center; justify-content: space-between; font-size: 0.86rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px;">
-            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}</span>
+            <span style="display: inline-flex; align-items: center; gap: 5px;">${faIcon("fa-solid fa-clock", "", "font-size: 13px;")} ${escapeHtml(art.readTime)}</span>
             <span style="color: #fff; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
-              Read Article <i class="fa-solid fa-arrow-right" style="font-size: 0.8rem;"></i>
+              Read Article ${faIcon("fa-solid fa-arrow-right", "", "font-size: 13px;")}
             </span>
           </div>
         </a>
@@ -1667,13 +1807,9 @@ function renderWikiCategory(catId) {
   return `
     ${breadcrumbs}
     <header class="hero category-hero fade-up">
-      <div class="hero-badge" style="color: ${cat.color};">
-        <i class="${cat.icon}"></i> ${escapeHtml(cat.badge)}
-      </div>
       <h1>${escapeHtml(cat.name)}</h1>
-      <p>${escapeHtml(cat.description)}</p>
       <div class="category-stat-badge">
-        <i class="fa-solid fa-file-lines"></i> ${cat.articles.length} Knowledge Base Articles
+        ${faIcon("fa-solid fa-file-lines")} ${cat.articles.length} Articles
       </div>
     </header>
 
@@ -1683,8 +1819,8 @@ function renderWikiCategory(catId) {
         ${articleCards}
       </div>
       <div class="btn-group fade-up" style="margin-top: 3rem;">
-        <a href="#wiki" class="btn btn-secondary"><i class="fa-solid fa-book-open"></i> Back to Wiki Index</a>
-        <a href="#download" class="btn btn-primary"><i class="fa-solid fa-download"></i> Get PawGram</a>
+        <a href="#wiki" class="btn btn-secondary">${faIcon("fa-solid fa-book-open")} Back to Wiki Index</a>
+        <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Get PawGram</a>
       </div>
     </section>
   `;
@@ -1701,7 +1837,7 @@ function renderWikiHub() {
       (cat, index) => `
         <a href="#wiki/${cat.id}" class="card category-card fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div class="card-icon" style="color: ${cat.color}; background: rgba(255, 255, 255, 0.05);">
-            <i class="${cat.icon}"></i>
+            ${faIcon(cat.icon)}
           </div>
           <div style="display: inline-block; font-size: 0.76rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.8px; color: ${cat.color}; margin-bottom: 6px;">
             ${escapeHtml(cat.badge)}
@@ -1709,9 +1845,9 @@ function renderWikiHub() {
           <h3>${escapeHtml(cat.name)}</h3>
           <p>${escapeHtml(cat.tagline)}</p>
           <div style="margin-top: auto; padding-top: 18px; display: flex; align-items: center; justify-content: space-between; font-size: 0.86rem; color: var(--muted); border-top: 1px solid var(--border);">
-            <span><i class="fa-solid fa-file-lines"></i> ${cat.articles.length} Articles</span>
+            <span style="display: inline-flex; align-items: center; gap: 5px;">${faIcon("fa-solid fa-file-lines", "", "font-size: 13px;")} ${cat.articles.length} Articles</span>
             <span style="color: #fff; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
-              Explore <i class="fa-solid fa-arrow-right" style="font-size: 0.8rem;"></i>
+              Explore ${faIcon("fa-solid fa-arrow-right", "", "font-size: 13px;")}
             </span>
           </div>
         </a>
@@ -1724,13 +1860,13 @@ function renderWikiHub() {
       (art, index) => `
         <a href="#wiki/core/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
-            <div class="card-icon"><i class="${art.icon}"></i></div>
+            <div class="card-icon">${faIcon(art.icon)}</div>
             <h3>${escapeHtml(art.title)}</h3>
             <p>${escapeHtml(art.shortDesc)}</p>
           </div>
           <div style="margin-top: 18px; font-size: 0.85rem; color: #fff; font-weight: 600; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px;">
-            <span style="color: var(--muted);"><i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}</span>
-            <span>Read <i class="fa-solid fa-chevron-right" style="font-size: 0.76rem;"></i></span>
+            <span style="color: var(--muted); display: inline-flex; align-items: center; gap: 5px;">${faIcon("fa-solid fa-clock", "", "font-size: 13px;")} ${escapeHtml(art.readTime)}</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;">Read ${faIcon("fa-solid fa-chevron-right", "", "font-size: 12px;")}</span>
           </div>
         </a>
       `,
@@ -1742,13 +1878,13 @@ function renderWikiHub() {
       (art, index) => `
         <a href="#wiki/x/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
-            <div class="card-icon"><i class="${art.icon}"></i></div>
+            <div class="card-icon">${faIcon(art.icon)}</div>
             <h3>${escapeHtml(art.title)}</h3>
             <p>${escapeHtml(art.shortDesc)}</p>
           </div>
           <div style="margin-top: 18px; font-size: 0.85rem; color: #fff; font-weight: 600; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px;">
-            <span style="color: var(--muted);"><i class="fa-regular fa-clock"></i> ${escapeHtml(art.readTime)}</span>
-            <span>Read <i class="fa-solid fa-chevron-right" style="font-size: 0.76rem;"></i></span>
+            <span style="color: var(--muted); display: inline-flex; align-items: center; gap: 5px;">${faIcon("fa-solid fa-clock", "", "font-size: 13px;")} ${escapeHtml(art.readTime)}</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;">Read ${faIcon("fa-solid fa-chevron-right", "", "font-size: 12px;")}</span>
           </div>
         </a>
       `,
@@ -1758,9 +1894,7 @@ function renderWikiHub() {
   return `
     ${breadcrumbs}
     <header class="hero fade-up">
-        <div class="hero-badge"><i class="fa-solid fa-book-open"></i> PawGram Ecosystem</div>
-        <h1>Two builds.<br><span>One idea.</span></h1>
-        <p>Understand the differences between PawGram and PawGram X, explore experimental features, and browse technical documentation with category navigation.</p>
+        <h1>Wiki</h1>
     </header>
 
     <section class="features">
@@ -1771,10 +1905,10 @@ function renderWikiHub() {
     </section>
 
     <section class="features">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
           <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram Core Features</h2>
           <a href="#wiki/core" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
-            View All Core Articles <i class="fa-solid fa-arrow-right"></i>
+            View All Core Articles ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
         <div class="grid">
@@ -1783,10 +1917,10 @@ function renderWikiHub() {
     </section>
 
     <section class="features">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
           <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram X Features</h2>
           <a href="#wiki/x" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
-            View All X Articles <i class="fa-solid fa-arrow-right"></i>
+            View All X Articles ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
         <div class="grid">
@@ -1800,11 +1934,10 @@ function renderWikiHub() {
     </section>
 
     <section class="community fade-up">
-        <h2>Ready to paw in?</h2>
-        <p>Get the latest available PawGram CI (Unclone) and PawGram X builds directly from the official PawGram download hub.</p>
+        <h2>Downloads &amp; FAQ</h2>
         <div class="btn-group">
-            <a href="#download" class="btn btn-primary"><i class="fa-solid fa-cloud-arrow-down"></i> Open Download Hub</a>
-            <a href="#wiki/guides/faq" class="btn btn-secondary"><i class="fa-solid fa-circle-question"></i> Read FAQ</a>
+            <a href="#download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
+            <a href="#wiki/guides/faq" class="btn btn-secondary">${faIcon("fa-solid fa-circle-question")} Read FAQ</a>
         </div>
     </section>
   `;
