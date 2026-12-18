@@ -46,8 +46,8 @@
       content="https://pawgram-meow.vercel.app/pawgram-icon.png"
     />
 
-    <link rel="icon" type="image/png" href="pawgram-icon.png" />
-    <link rel="apple-touch-icon" href="pawgram-icon.png" />
+    <link rel="icon" type="image/png" href="/pawgram-icon.png" />
+    <link rel="apple-touch-icon" href="/pawgram-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,7 +59,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="/styles.css" />
 
     <script type="application/ld+json">
       {
@@ -146,6 +146,41 @@
       <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
     </button>
 
-    <script src="app.js"></script>
+    <div
+      id="previewLightbox"
+      class="preview-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Screenshot preview"
+      aria-hidden="true"
+    >
+      <button
+        type="button"
+        id="previewLightboxClose"
+        class="preview-lightbox-close"
+        aria-label="Close preview"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        id="previewLightboxPrev"
+        class="preview-lightbox-nav preview-lightbox-prev"
+        aria-label="Previous screenshot"
+      >
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+      </button>
+      <img id="previewLightboxImg" class="preview-lightbox-img" src="" alt="" />
+      <button
+        type="button"
+        id="previewLightboxNext"
+        class="preview-lightbox-nav preview-lightbox-next"
+        aria-label="Next screenshot"
+      >
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <script src="/app.js"></script>
   </body>
 </html>

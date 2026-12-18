@@ -8,6 +8,13 @@
   Modified Instagram client for Android with CI and full-featured release tracks.
 </p>
 
+## Previews
+
+<p>
+  <img src="./assets/branding/preview1.png" alt="PawGram Home Feed" width="230" />
+  <img src="./assets/branding/preview2.png" alt="PawGram Developer Options" width="230" />
+</p>
+
 ## Release Tracks
 
 ### PawGram CI (Unclone)
