@@ -549,6 +549,126 @@ summary:focus-visible {
   line-height: 1.55;
 }
 
+/* --- App Previews & Lightbox --- */
+.previews-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  padding-bottom: 4px;
+}
+
+.preview-thumb {
+  flex: 0 0 auto;
+  width: clamp(170px, 44vw, 220px);
+  padding: 0;
+  background-color: var(--bg);
+  border: 1px solid #222222;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease;
+}
+
+.preview-thumb:hover {
+  border-color: var(--accent);
+}
+
+.preview-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1080 / 2408;
+  object-fit: cover;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+.preview-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.92);
+}
+
+.preview-lightbox.open {
+  display: flex;
+}
+
+.preview-lightbox-img {
+  display: block;
+  max-width: 92vw;
+  max-height: 88vh;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid #222222;
+}
+
+.preview-lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.preview-lightbox-close:hover,
+.preview-lightbox-nav:hover {
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.preview-lightbox-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.preview-lightbox-prev {
+  left: 16px;
+}
+
+.preview-lightbox-next {
+  right: 16px;
+}
+
+@media (max-width: 640px) {
+  .preview-lightbox-nav {
+    top: auto;
+    bottom: 18px;
+    transform: none;
+  }
+}
+
 /* --- Release Tracks / Dual Variant Cards --- */
 .tracks-grid {
   display: grid;

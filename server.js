@@ -1,8 +1,11 @@
 const express = require("express");
 const path = require("path");
+const releasesHandler = require("./website/api/releases");
 
 const app = express();
 const PORT = 3000;
+
+app.get("/api/releases", (req, res) => releasesHandler(req, res));
 
 app.use(express.static(path.join(__dirname, "website")));
 
