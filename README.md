@@ -10,9 +10,9 @@
 
 ## Previews
 
-<p>
-  <img src="./assets/branding/preview1.png" alt="PawGram Home Feed" width="230" />
-  <img src="./assets/branding/preview2.png" alt="PawGram Developer Options" width="230" />
+<p align="center">
+  <img src="./assets/branding/preview1.png" alt="PawGram Home Feed" width="270" />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="./assets/branding/preview2.png" alt="PawGram Developer Options" width="270" />
 </p>
 
 ## Release Tracks
