@@ -1,3 +1,40 @@
+// --- Host / Base-Path Compatibility (Vercel root `/` & GitHub Pages `/PawGram/`) ---
+function getSiteBase() {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.__PAWGRAM_BASE__ === "string" &&
+    window.__PAWGRAM_BASE__.trim()
+  ) {
+    const raw = window.__PAWGRAM_BASE__.trim();
+    return raw.endsWith("/") ? raw : `${raw}/`;
+  }
+  return "/";
+}
+
+const SITE_BASE = getSiteBase();
+
+function appHref(routePath = "/") {
+  const clean = String(routePath || "/").replace(/^\/+/, "");
+  if (SITE_BASE !== "/" && clean.startsWith(SITE_BASE.slice(1))) {
+    return `/${clean}`;
+  }
+  return clean ? `${SITE_BASE}${clean}` : SITE_BASE;
+}
+
+function assetHref(relPath) {
+  const clean = String(relPath || "").replace(/^\/+/, "");
+  if (SITE_BASE !== "/" && clean.startsWith(SITE_BASE.slice(1))) {
+    return `/${clean}`;
+  }
+  return `${SITE_BASE}${clean}`;
+}
+
+function isStaticGitHubPagesHost() {
+  if (typeof window === "undefined") return false;
+  const host = (window.location.hostname || "").toLowerCase();
+  return host === "github.io" || host.endsWith(".github.io");
+}
+
 // --- Application State & Data ---
 function faIcon(iconClass, extraClass = "", extraStyle = "") {
   const cls = extraClass ? `${iconClass} ${extraClass}` : iconClass;
@@ -43,8 +80,8 @@ function renderReleaseTracksSection(compact = false) {
                 <p class="notice-loading">Loading recent CI releases...</p>
               </div>
               <div class="track-actions">
-                <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Full CI Changelog</a>
-                <a href="/wiki/guides/config-guide" class="btn btn-secondary">${faIcon("fa-solid fa-file-lines")} Config Guide</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Full CI Changelog</a>
+                <a href="${appHref("/wiki/guides/config-guide")}" class="btn btn-secondary">${faIcon("fa-solid fa-file-lines")} Config Guide</a>
               </div>`
         }
       </article>
@@ -69,11 +106,11 @@ function renderReleaseTracksSection(compact = false) {
           compact
             ? `<div class="track-actions">
                 <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice">${faIcon("fa-solid fa-arrow-up")} View Releases Above</button>
-                <a href="/wiki/comparison/matrix" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare</a>
+                <a href="${appHref("/wiki/comparison/matrix")}" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare</a>
               </div>`
             : `<div class="track-actions">
-                <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download PawGram X</a>
-                <a href="/wiki/comparison/matrix" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare Tracks</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download PawGram X</a>
+                <a href="${appHref("/wiki/comparison/matrix")}" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare Tracks</a>
               </div>`
         }
       </article>
@@ -86,18 +123,18 @@ const pages = {
         <header class="hero fade-up">
             <h1>Clean Instagram for Android.<br><span>PawGram CI</span> &amp; PawGram X.</h1>
             <div class="btn-group">
-                <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Builds</a>
-                <a href="/features" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Compare Features</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Builds</a>
+                <a href="${appHref("/features")}" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Compare Features</a>
             </div>
         </header>
         <section class="features previews-section" id="previews">
             <h2 class="section-title fade-up">Previews</h2>
             <div class="previews-strip fade-up">
-                <button type="button" class="preview-thumb" data-lightbox-src="/preview1.png" data-lightbox-alt="PawGram Home Feed" aria-label="View PawGram Home Feed screenshot">
-                    <img src="/preview1.png" alt="PawGram Home Feed" loading="lazy" width="1080" height="2408" />
+                <button type="button" class="preview-thumb" data-lightbox-src="${assetHref("preview1.png")}" data-lightbox-alt="PawGram Home Feed" aria-label="View PawGram Home Feed screenshot">
+                    <img src="${assetHref("preview1.png")}" alt="PawGram Home Feed" loading="lazy" width="1080" height="2408" />
                 </button>
-                <button type="button" class="preview-thumb" data-lightbox-src="/preview2.png" data-lightbox-alt="PawGram Developer Options" aria-label="View PawGram Developer Options screenshot">
-                    <img src="/preview2.png" alt="PawGram Developer Options" loading="lazy" width="1080" height="2408" />
+                <button type="button" class="preview-thumb" data-lightbox-src="${assetHref("preview2.png")}" data-lightbox-alt="PawGram Developer Options" aria-label="View PawGram Developer Options screenshot">
+                    <img src="${assetHref("preview2.png")}" alt="PawGram Developer Options" loading="lazy" width="1080" height="2408" />
                 </button>
             </div>
         </section>
@@ -156,7 +193,7 @@ const pages = {
         <section class="community fade-up">
             <h2>Downloads &amp; Source</h2>
             <div class="btn-group">
-                <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
                 <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-github")} View Source</a>
             </div>
         </section>
@@ -234,8 +271,8 @@ const pages = {
             <h2>Before you install</h2>
             <p>Back up <code>mc_overrides.json</code> before switching tracks. Uninstall stock Instagram before installing <strong>PawGram CI (Unclone)</strong> to avoid signature conflicts.</p>
             <div class="btn-group">
-                <a href="/wiki/guides/config-guide" class="btn btn-primary">${faIcon("fa-solid fa-file-lines")} Config Apply Guide</a>
-                <a href="/features" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Review Features</a>
+                <a href="${appHref("/wiki/guides/config-guide")}" class="btn btn-primary">${faIcon("fa-solid fa-file-lines")} Config Apply Guide</a>
+                <a href="${appHref("/features")}" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Review Features</a>
             </div>
         </section>
     `,
@@ -247,7 +284,7 @@ function renderNav(activeId) {
     .map((item) => {
       const isActive = item.id === activeId;
       return `
-        <a href="${item.path}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
+        <a href="${appHref(item.path)}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
             ${item.label}
         </a>`;
     })
@@ -257,7 +294,7 @@ function renderNav(activeId) {
     .map((item) => {
       const isActive = item.id === activeId;
       return `
-        <a href="${item.path}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
+        <a href="${appHref(item.path)}" class="nav-link${isActive ? " active" : ""}"${isActive ? ' aria-current="page"' : ""}>
             ${faIcon(item.icon)}
             <span>${item.label}</span>
         </a>`;
@@ -267,8 +304,8 @@ function renderNav(activeId) {
   return `
     <header class="top-nav">
         <div class="top-nav-inner">
-            <a class="logo" href="/" aria-label="PawGram Home">
-                <img src="/pawgram-icon.png" alt="PawGram" class="logo-icon" width="30" height="30" />
+            <a class="logo" href="${appHref("/")}" aria-label="PawGram Home">
+                <img src="${assetHref("pawgram-icon.png")}" alt="PawGram" class="logo-icon" width="30" height="30" />
                 <span>PawGram</span>
             </a>
             <nav class="nav-links" aria-label="Primary navigation">
@@ -702,7 +739,7 @@ function renderVersionHistory(olderReleases) {
 }
 
 // --- Live GitHub Releases CI Changelog (PawGram CI) ---
-const RELEASES_PROXY_URL = "/api/releases";
+const RELEASES_PROXY_URL = assetHref("api/releases");
 const GITHUB_RELEASES_API_URL =
   "https://api.github.com/repos/pawjects/PawGram/releases?per_page=15";
 const GITHUB_RELEASES_FALLBACK_PAGE =
@@ -912,16 +949,18 @@ async function fetchCiReleasesInternal() {
     return { releases: cached, source: "cache" };
   }
 
-  try {
-    const proxyReleases = await fetchReleasesFromEndpoint(RELEASES_PROXY_URL, {
-      Accept: "application/json",
-    });
-    if (proxyReleases.length > 0) {
-      writeCachedCiReleases(proxyReleases);
-      return { releases: proxyReleases, source: "proxy" };
+  if (!isStaticGitHubPagesHost()) {
+    try {
+      const proxyReleases = await fetchReleasesFromEndpoint(RELEASES_PROXY_URL, {
+        Accept: "application/json",
+      });
+      if (proxyReleases.length > 0) {
+        writeCachedCiReleases(proxyReleases);
+        return { releases: proxyReleases, source: "proxy" };
+      }
+    } catch {
+      // Fall back to direct GitHub API when running on static-only hosts
     }
-  } catch {
-    // Fall back to direct GitHub API when running on static-only hosts
   }
 
   try {
@@ -1228,7 +1267,7 @@ async function loadDownloadNotice(forceRefresh = false) {
 
   const [ghResult, archiveResult] = await Promise.allSettled([
     fetchCiReleases(),
-    fetch("/release-config.json", { cache: "no-store" }).then((res) => {
+    fetch(assetHref("release-config.json"), { cache: "no-store" }).then((res) => {
       if (!res.ok) throw new Error("Failed to load release-config.json");
       return res.json();
     }),
@@ -1623,7 +1662,7 @@ function renderBreadcrumbs(crumbs, backLink = null, backLabel = null) {
       }
       return `
         <li class="breadcrumb-item">
-          <a href="${crumb.href || "/"}">${iconHtml}${escapeHtml(crumb.label)}</a>
+          <a href="${appHref(crumb.href || "/")}">${iconHtml}${escapeHtml(crumb.label)}</a>
         </li>
         <li class="breadcrumb-separator" aria-hidden="true">${faIcon("fa-solid fa-chevron-right")}</li>
       `;
@@ -1631,7 +1670,7 @@ function renderBreadcrumbs(crumbs, backLink = null, backLabel = null) {
     .join("");
 
   const backHtml = backLink
-    ? `<a href="${backLink}" class="breadcrumb-back-pill" title="${escapeHtml(backLabel || "Back")}">
+    ? `<a href="${appHref(backLink)}" class="breadcrumb-back-pill" title="${escapeHtml(backLabel || "Back")}">
          ${faIcon("fa-solid fa-arrow-left")} <span>${escapeHtml(backLabel || "Back")}</span>
        </a>`
     : "";
@@ -1747,24 +1786,24 @@ function renderWikiArticle(catId, artId) {
 
         <footer class="wiki-nav-bar">
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-            <a href="/wiki/${cat.id}" class="btn btn-secondary">
+            <a href="${appHref(`/wiki/${cat.id}`)}" class="btn btn-secondary">
               ${faIcon("fa-solid fa-arrow-left")} Back to ${escapeHtml(cat.name)}
             </a>
-            <a href="/wiki" class="btn btn-secondary">
+            <a href="${appHref("/wiki")}" class="btn btn-secondary">
               ${faIcon("fa-solid fa-book-open")} Wiki Index
             </a>
           </div>
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
             ${
               prevArt
-                ? `<a href="/wiki/${cat.id}/${prevArt.id}" class="btn btn-secondary" title="${escapeHtml(prevArt.title)}">
+                ? `<a href="${appHref(`/wiki/${cat.id}/${prevArt.id}`)}" class="btn btn-secondary" title="${escapeHtml(prevArt.title)}">
                      ${faIcon("fa-solid fa-chevron-left")} Previous
                    </a>`
                 : ""
             }
             ${
               nextArt
-                ? `<a href="/wiki/${cat.id}/${nextArt.id}" class="btn btn-primary" title="${escapeHtml(nextArt.title)}">
+                ? `<a href="${appHref(`/wiki/${cat.id}/${nextArt.id}`)}" class="btn btn-primary" title="${escapeHtml(nextArt.title)}">
                      Next ${faIcon("fa-solid fa-chevron-right")}
                    </a>`
                 : ""
@@ -1792,7 +1831,7 @@ function renderWikiCategory(catId) {
   const articleCards = cat.articles
     .map(
       (art, index) => `
-        <a href="/wiki/${cat.id}/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
+        <a href="${appHref(`/wiki/${cat.id}/${art.id}`)}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
             <div class="card-icon" style="color: ${cat.color}; background: rgba(255, 255, 255, 0.05);">
               ${faIcon(art.icon)}
@@ -1826,8 +1865,8 @@ function renderWikiCategory(catId) {
         ${articleCards}
       </div>
       <div class="btn-group fade-up" style="margin-top: 3rem;">
-        <a href="/wiki" class="btn btn-secondary">${faIcon("fa-solid fa-book-open")} Back to Wiki Index</a>
-        <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Get PawGram</a>
+        <a href="${appHref("/wiki")}" class="btn btn-secondary">${faIcon("fa-solid fa-book-open")} Back to Wiki Index</a>
+        <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Get PawGram</a>
       </div>
     </section>
   `;
@@ -1842,7 +1881,7 @@ function renderWikiHub() {
   const categoryCards = Object.values(wikiCategories)
     .map(
       (cat, index) => `
-        <a href="/wiki/${cat.id}" class="card category-card fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
+        <a href="${appHref(`/wiki/${cat.id}`)}" class="card category-card fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div class="card-icon" style="color: ${cat.color}; background: rgba(255, 255, 255, 0.05);">
             ${faIcon(cat.icon)}
           </div>
@@ -1865,7 +1904,7 @@ function renderWikiHub() {
   const ciArticles = wikiCategories.ci.articles
     .map(
       (art, index) => `
-        <a href="/wiki/ci/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
+        <a href="${appHref(`/wiki/ci/${art.id}`)}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
             <div class="card-icon">${faIcon(art.icon)}</div>
             <h3>${escapeHtml(art.title)}</h3>
@@ -1883,7 +1922,7 @@ function renderWikiHub() {
   const xArticles = wikiCategories.x.articles
     .map(
       (art, index) => `
-        <a href="/wiki/x/${art.id}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
+        <a href="${appHref(`/wiki/x/${art.id}`)}" class="card article-card-link fade-up" style="transition-delay: ${0.05 * (index + 1)}s">
           <div>
             <div class="card-icon">${faIcon(art.icon)}</div>
             <h3>${escapeHtml(art.title)}</h3>
@@ -1914,7 +1953,7 @@ function renderWikiHub() {
     <section class="features">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
           <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram CI</h2>
-          <a href="/wiki/ci" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
+          <a href="${appHref("/wiki/ci")}" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
             View All CI Articles ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
@@ -1926,7 +1965,7 @@ function renderWikiHub() {
     <section class="features">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
           <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram X</h2>
-          <a href="/wiki/x" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
+          <a href="${appHref("/wiki/x")}" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
             View All X Articles ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
@@ -1943,8 +1982,8 @@ function renderWikiHub() {
     <section class="community fade-up">
         <h2>Downloads &amp; FAQ</h2>
         <div class="btn-group">
-            <a href="/download" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
-            <a href="/wiki/guides/faq" class="btn btn-secondary">${faIcon("fa-solid fa-circle-question")} Read FAQ</a>
+            <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Open Download Hub</a>
+            <a href="${appHref("/wiki/guides/faq")}" class="btn btn-secondary">${faIcon("fa-solid fa-circle-question")} Read FAQ</a>
         </div>
     </section>
   `;
@@ -2039,10 +2078,18 @@ function initGlobalEvents() {
     if (anchor.hasAttribute("download")) return;
 
     const rawHref = anchor.getAttribute("href") || "";
-    if (!rawHref.startsWith("/")) return;
+    if (!rawHref || rawHref.startsWith("#")) return;
+
+    let targetUrl;
+    try {
+      targetUrl = new URL(anchor.href, window.location.href);
+    } catch {
+      return;
+    }
+    if (targetUrl.origin !== window.location.origin) return;
+    if (SITE_BASE !== "/" && !targetUrl.pathname.startsWith(SITE_BASE)) return;
 
     e.preventDefault();
-    const targetUrl = new URL(rawHref, window.location.origin);
     if (targetUrl.pathname !== window.location.pathname || window.location.hash) {
       window.history.pushState({}, "", targetUrl.pathname);
       router();
@@ -2211,18 +2258,43 @@ function normalizeWikiCategoryId(catId) {
   return catId;
 }
 
+function stripSiteBase(pathname) {
+  const raw = pathname || "/";
+  if (SITE_BASE !== "/" && raw.startsWith(SITE_BASE)) {
+    return raw.slice(SITE_BASE.length);
+  }
+  const baseNoTrailing = SITE_BASE.replace(/\/+$/, "");
+  if (baseNoTrailing && raw === baseNoTrailing) {
+    return "";
+  }
+  return raw;
+}
+
 function getRouteFromLocation() {
   const rawHash = (window.location.hash || "").replace(/^#\/?/, "").trim();
   if (rawHash) {
     const normalized = rawHash === "home" ? "" : rawHash;
-    const cleanTarget = normalized ? `/${normalized}` : "/";
+    const cleanTarget = appHref(normalized ? `/${normalized}` : "/");
     if (window.history && typeof window.history.replaceState === "function") {
       window.history.replaceState({}, "", cleanTarget);
     }
     return normalized || "home";
   }
 
-  const rawPath = (window.location.pathname || "/")
+  const params = new URLSearchParams(window.location.search || "");
+  const restored = params.get("r");
+  if (restored) {
+    const normalized = restored.replace(/^\/+|\/+$/g, "").trim();
+    const cleanTarget = appHref(normalized ? `/${normalized}` : "/");
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState({}, "", cleanTarget);
+    }
+    return !normalized || normalized === "home" || normalized === "index.html"
+      ? "home"
+      : normalized;
+  }
+
+  const rawPath = stripSiteBase(window.location.pathname || "/")
     .replace(/^\/+|\/+$/g, "")
     .trim();
   if (!rawPath || rawPath === "home" || rawPath === "index.html") {
@@ -2246,8 +2318,9 @@ function updateNavActiveState(fullRoute) {
 
   document.querySelectorAll(".nav-link").forEach((link) => {
     const href = link.getAttribute("href");
-    const targetPath = root === "home" ? "/" : `/${root}`;
-    const isActive = href === targetPath || href === `/${fullRoute}`;
+    const targetPath = appHref(root === "home" ? "/" : `/${root}`);
+    const exactPath = appHref(`/${fullRoute}`);
+    const isActive = href === targetPath || href === exactPath;
     link.classList.toggle("active", isActive);
     if (isActive) {
       link.setAttribute("aria-current", "page");

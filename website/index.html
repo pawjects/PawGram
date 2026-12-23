@@ -4,6 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
+    <script>
+      (function () {
+        var knownRoutes = { home: 1, features: 1, wiki: 1, download: 1 };
+        var host = window.location.hostname || "";
+        var path = window.location.pathname || "/";
+        var base = "/";
+        if (host.endsWith(".github.io")) {
+          var firstSeg = path.split("/").filter(Boolean)[0] || "";
+          if (firstSeg && !knownRoutes[firstSeg.toLowerCase()]) {
+            base = "/" + firstSeg + "/";
+          }
+        }
+        var el = document.createElement("base");
+        el.href = base;
+        document.head.appendChild(el);
+        window.__PAWGRAM_BASE__ = base;
+
+        var params = new URLSearchParams(window.location.search);
+        var restored = params.get("r");
+        if (restored !== null) {
+          var cleanRel = restored.replace(/^\/+/, "");
+          var target = base + cleanRel + (window.location.hash || "");
+          if (window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState({}, "", target);
+          }
+        }
+      })();
+    </script>
     <title>PawGram – Android Instagram Client (CI &amp; X)</title>
     <link rel="canonical" href="https://pawgram-meow.vercel.app/" />
     <meta
@@ -46,8 +74,8 @@
       content="https://pawgram-meow.vercel.app/pawgram-icon.png"
     />
 
-    <link rel="icon" type="image/png" href="/pawgram-icon.png" />
-    <link rel="apple-touch-icon" href="/pawgram-icon.png" />
+    <link rel="icon" type="image/png" href="pawgram-icon.png" />
+    <link rel="apple-touch-icon" href="pawgram-icon.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,7 +87,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="styles.css" />
 
     <script type="application/ld+json">
       {
@@ -181,6 +209,6 @@
       </button>
     </div>
 
-    <script src="/app.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawGram</title>
+    <script>
+      (function () {
+        var knownRoutes = { home: 1, features: 1, wiki: 1, download: 1 };
+        var host = window.location.hostname || "";
+        var path = window.location.pathname || "/";
+        var base = "/";
+        if (host.endsWith(".github.io")) {
+          var firstSeg = path.split("/").filter(Boolean)[0] || "";
+          if (firstSeg && !knownRoutes[firstSeg.toLowerCase()]) {
+            base = "/" + firstSeg + "/";
+          }
+        }
+        var rel = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\/+/, "");
+        rel = rel.replace(/^\/+|\/+$/g, "");
+        var dest = base + (rel ? "?r=" + encodeURIComponent(rel) : "") + (window.location.hash || "");
+        window.location.replace(dest);
+      })();
+    </script>
+  </head>
+  <body style="background: #000000; color: #fafafa;"></body>
+</html>
