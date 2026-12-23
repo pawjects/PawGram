@@ -1,0 +1,86 @@
+name: Sync Instafel Patches
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-instafel-patches
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'pawjects/PawGram'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sparse-checkout Instafel patches and license
+        uses: actions/checkout@v4
+        with:
+          repository: mamiiblt/instafel
+          ref: main
+          path: _instafel_tmp
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: patcher-core/src/main/kotlin/instafel/patcher/core/patches
+          sparse-checkout-cone-mode: true
+
+      - name: Mirror patches, license, and notice
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SRC="_instafel_tmp/patcher-core/src/main/kotlin/instafel/patcher/core/patches"
+          DST="src/instafel-patches"
+
+          test -d "$SRC"
+          test -f "_instafel_tmp/LICENSE"
+
+          COMMIT_SHA="$(git -C _instafel_tmp rev-parse HEAD)"
+
+          rm -rf "$DST"
+          mkdir -p "$DST"
+          cp -r "$SRC"/. "$DST"/
+          cp "_instafel_tmp/LICENSE" "$DST/LICENSE"
+
+          cat <<EOF > "$DST/NOTICE.md"
+          # Notice
+
+          This directory is automatically mirrored from upstream Instafel without altering original copyright headers, package names, or comments.
+
+          - **Upstream repository:** https://github.com/mamiiblt/instafel
+          - **Upstream path:** \`patcher-core/src/main/kotlin/instafel/patcher/core/patches\`
+          - **License:** MIT (see [\`./LICENSE\`](./LICENSE))
+          - **Synced upstream commit SHA:** \`${COMMIT_SHA}\`
+
+          ## Attribution
+
+          All files in this directory are authored by and belong to the original authors and contributors of \`mamiiblt/instafel\`.
+
+          Please preserve all original copyright and license headers in these files, and respect the disclaimer in Instafel's README against commercial use or personal gain.
+          EOF
+
+          rm -rf _instafel_tmp
+
+      - name: Commit and push changes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A src/instafel-patches
+          if git diff --cached --quiet; then
+            echo "No changes to sync."
+            exit 0
+          fi
+
+          git commit -m "chore(sync): update instafel patches and license notice"
+          git push
