@@ -365,8 +365,8 @@ jobs:
           repo_root = Path.cwd().resolve()
           upstream_root = repo_root / "_upstream_ci"
           upstream_wf_dir = upstream_root / ".github" / "workflows"
-          target_wf_dir = repo_root / ".github" / "workflows"
-          target_wf_dir.mkdir(parents=True, exist_ok=True)
+          root_wf_dir = repo_root / ".github" / "workflows"
+          staged_wf_dir = repo_root / target_dir / "workflows-ready"
 
           def fail(msg: str) -> None:
               print(f"::error::{msg}", file=sys.stderr)
@@ -530,9 +530,9 @@ jobs:
                       continue
 
                   dst_name = src_wf.name
-                  if (target_wf_dir / dst_name).exists():
+                  if (root_wf_dir / dst_name).exists():
                       dst_name = f"patchset-{src_wf.name}"
-                      if (target_wf_dir / dst_name).exists():
+                      if (root_wf_dir / dst_name).exists():
                           fail(
                               f"Workflow collision: both '{src_wf.name}' and '{dst_name}' "
                               "already exist in .github/workflows/."
@@ -564,16 +564,17 @@ jobs:
                       remaining_source_refs.append(dst_name)
 
                   if not dry_run:
-                      (target_wf_dir / dst_name).write_text(rendered, encoding="utf-8")
+                      staged_wf_dir.mkdir(parents=True, exist_ok=True)
+                      (staged_wf_dir / dst_name).write_text(rendered, encoding="utf-8")
 
                   migrated_workflows.append((src_wf.name, dst_name))
                   for n in wf_notes:
                       migration_notes.append(f"`{dst_name}`: {n}")
 
-          print(f"Migrated workflows ({len(migrated_workflows)}):")
+          print(f"Staged workflows under {target_dir}/workflows-ready/ ({len(migrated_workflows)}):")
           for src_name, dst_name in migrated_workflows:
               tag = f" (renamed -> {dst_name})" if src_name != dst_name else ""
-              print(f"  - {src_name}{tag}")
+              print(f"  - {target_dir}/workflows-ready/{dst_name}{tag}")
           if skipped_workflows:
               print(f"Skipped workflows ({len(skipped_workflows)}):")
               for name in skipped_workflows:
@@ -589,7 +590,7 @@ jobs:
           dirs_md = "\n".join(f"- `{d}/`" for d in inventory["top_level_dirs"]) or "- _(none)_"
           files_md = "\n".join(f"- `{f}`" for f in inventory["top_level_files"]) or "- _(none)_"
           migrated_md = "\n".join(
-              f"- `.github/workflows/{dst}`" + (f" (renamed from `{src}` to avoid collision)" if src != dst else "")
+              f"- `{target_dir}/workflows-ready/{dst}`" + (f" (renamed from `{src}` to avoid collision with `.github/workflows/{src}`)" if src != dst else "")
               for src, dst in migrated_workflows
           ) or "- _(none)_"
           skipped_wf_md = "\n".join(f"- `{w}`" for w in skipped_workflows) or "- _(none)_"
@@ -615,7 +616,9 @@ jobs:
               f"## Copied Top-Level Files (`{target_dir}/`)",
               files_md,
               "",
-              "## Migrated Workflows (`.github/workflows/`)",
+              f"## Staged Workflows (`{target_dir}/workflows-ready/`)",
+              "Migrated workflows are staged here so the built-in `GITHUB_TOKEN` can open this PR without modifying `.github/workflows/`.",
+              "",
               migrated_md,
               "",
               "### Workflow Adjustments",
@@ -632,17 +635,16 @@ jobs:
           if remaining_source_refs:
               pr_lines.extend([
                   "## References to Double-Check",
-                  "These migrated workflows still contain references to "
+                  "These staged workflows still contain references to "
                   f"`{source_repo}` that may need manual review: "
                   + ", ".join(f"`{w}`" for w in remaining_source_refs),
                   "",
               ])
 
           pr_lines.extend([
-              "## Post-Merge Checklist",
-              "- [ ] Test-run the imported `Build & Release PawGram CI` workflow (no custom GitHub Secrets required).",
-              f"- [ ] Confirm `{target_dir}/config/mc_overrides.json` and `{target_dir}/settings.gradle.kts`.",
-              "- [ ] Delete `.github/workflows/import-pawgramci.yml` after merging.",
+              "## Post-Merge Wrap-Up",
+              "1. Merge this PR into `main`.",
+              f"2. Move the staged YAML files verbatim from `{target_dir}/workflows-ready/` into `.github/workflows/`, then delete `{target_dir}/workflows-ready/` and `.github/workflows/import-pawgramci.yml`.",
           ])
 
           pr_body_text = "\n".join(pr_lines) + "\n"
@@ -650,6 +652,10 @@ jobs:
 
           if step_summary_env:
               mode_label = "DRY RUN (no files changed, no PR opened)" if dry_run else "READY FOR PR"
+              summary_wf_md = "\n".join(
+                  f"  - `{target_dir}/workflows-ready/{dst}`" + (f" (renamed from `{src}`)" if src != dst else "")
+                  for src, dst in migrated_workflows
+              ) or "  - _(none)_"
               summary_lines = [
                   f"### Import PawGramCI Patchset — {mode_label}",
                   "",
@@ -658,7 +664,8 @@ jobs:
                   f"- **Files copied:** `{inventory['file_count']}` ({inventory['total_bytes'] / 1024:.1f} KiB)",
                   f"- **`pawgram-default.keystore` included:** {ks_status}",
                   f"- **`mc_overrides.json` check:** `{inventory['mc_overrides_check']}`",
-                  f"- **Migrated workflows:** `{len(migrated_workflows)}` (skipped `{len(skipped_workflows)}`)",
+                  f"- **Staged workflows (`{target_dir}/workflows-ready/`):** `{len(migrated_workflows)}` (skipped `{len(skipped_workflows)}`)",
+                  summary_wf_md,
                   f"- **Excluded entries:** `{len(inventory['excluded_entries'])}`",
                   "",
               ]
@@ -676,6 +683,16 @@ jobs:
         if: always()
         shell: bash
         run: rm -rf _upstream_ci
+
+      - name: Verify root workflows directory is untouched
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- .github/workflows)" ]; then
+            echo "::error::Unexpected changes detected under .github/workflows/. Refusing to open PR with default GITHUB_TOKEN." >&2
+            git status --short -- .github/workflows >&2
+            exit 1
+          fi
 
       - name: Open Pull Request
         if: ${{ inputs.dry_run == false }}
