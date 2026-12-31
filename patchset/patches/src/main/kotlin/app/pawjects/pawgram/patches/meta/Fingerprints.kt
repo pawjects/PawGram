@@ -8,8 +8,6 @@ package app.pawjects.pawgram.patches.meta
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
-import app.morphe.patcher.InstructionLocation.MatchBeforeWithin
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -65,29 +63,6 @@ internal val employeeOptionsReferenceClasses = listOf(
     "Lcom/instagram/notifications/push/ClearNotificationReceiver;",
     "Lcom/instagram/base/activity/BaseFragmentActivity;",
     "Lcom/instagram/business/promote/activity/PromoteActivity;"
-)
-
-/**
- * The `const-wide` color literal that feeds `BasePrismColorsV2.GRAY_1600`,
- * the darkest surface color of the Compose prism palette.
- *
- * The long value is a Compose `ColorULong`: the ARGB packed value is shifted
- * left by 32 bits (`shl-long/2addr`) before being stored, so replacing the
- * literal with `0xff000000L` yields opaque black after the shift.
- */
-internal object PrismGray1600Fingerprint : Fingerprint(
-    definingClass = "Lcom/instagram/compose/core/theme/BasePrismColorsV2;",
-    filters = listOf(
-        fieldAccess(
-            opcode = Opcode.SPUT_WIDE,
-            name = "GRAY_1600",
-            type = "J"
-        ),
-        opcode(
-            Opcode.CONST_WIDE,
-            MatchBeforeWithin(4)
-        )
-    )
 )
 
 /**

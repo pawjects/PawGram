@@ -40,7 +40,7 @@ public class PawGramEnv {
     public static final String REPO_NAME = "PawGram";
     public static final String REPO_URL = "https://github.com/pawjects/PawGram";
     public static final String UPDATES_API_URL =
-            "https://api.github.com/repos/skykoderhere/PawGramCI/releases/latest";
+            "https://api.github.com/repos/pawjects/PawGram/releases/latest";
     public static final String DEVELOPER_URL = "https://t.me/pawjects";
     public static final String PAWDOWNLOADER_URL = "https://t.me/PawDownloaderRobot";
     public static final String INSTAFEL_URL = "https://github.com/mamiiblt/instafel";

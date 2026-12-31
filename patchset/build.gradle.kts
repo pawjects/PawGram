@@ -1,1 +1,2 @@
-// Root build configuration for PawGramCI.
+// Root build configuration for the PawGram patchset.
+

@@ -4,37 +4,37 @@ on:
     inputs:
       url_arm64:
         description: Direct download URL for the arm64-v8a base APK
-        required: !!bool 'false'
+        required: false
         type: string
         default: ''
       url_armeabi_v7a:
         description: Direct download URL for the armeabi-v7a base APK
-        required: !!bool 'false'
+        required: false
         type: string
         default: ''
       release_tag:
         description: Release tag (also passed via -PpawgramBuildTag)
-        required: !!bool 'true'
+        required: true
         type: string
         default: pawgram-ci-v1.0.0
       release_name:
         description: Release title
-        required: !!bool 'true'
+        required: true
         type: string
         default: PawGram CI v1.0.0
       file_name_arm64:
         description: Optional custom arm64-v8a APK filename (.apk appended if missing)
-        required: !!bool 'false'
+        required: false
         type: string
         default: ''
       file_name_armeabi_v7a:
         description: Optional custom armeabi-v7a APK filename (.apk appended if missing)
-        required: !!bool 'false'
+        required: false
         type: string
         default: ''
       build_mode:
         description: Feature selection strategy for the build
-        required: !!bool 'true'
+        required: true
         type: choice
         default: menu_only
         options:
@@ -43,30 +43,30 @@ on:
         - full_strict
       enable_features:
         description: Comma-separated feature names passed to -e and strictly verified
-        required: !!bool 'false'
+        required: false
         type: string
         default: Add PawGram menu
       exclude_features:
         description: Comma-separated names passed to -d in full_safe / full_strict modes
-        required: !!bool 'false'
+        required: false
         type: string
         default: ''
       build_clone:
         description: Also build a side-by-side Clone APK (paw.instagram.android, label PawGram)
-        required: !!bool 'false'
+        required: false
         type: boolean
-        default: !!bool 'false'
+        default: false
       publish_as_draft:
         description: Save the GitHub Release as a draft for review before publishing
-        required: !!bool 'false'
+        required: false
         type: boolean
-        default: !!bool 'true'
+        default: true
 permissions:
   contents: write
   packages: read
 concurrency:
   group: pawgram-ci-build-${{ github.ref }}
-  cancel-in-progress: !!bool 'false'
+  cancel-in-progress: false
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
@@ -1913,7 +1913,7 @@ jobs:
         files: |
           patchset/out/*.apk
           patchset/out/SHA256SUMS.txt
-        overwrite_files: !!bool 'true'
+        overwrite_files: true
         body_path: patchset/release-notes.md
     defaults:
       run:

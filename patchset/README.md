@@ -1,34 +1,26 @@
-# PawGramCI
+# PawGram Patchset
 
-Custom patches and runtime extensions for **PawGram X**, an open-source modified Instagram client under the **Pawjects** ecosystem.
+Android patch source, runtime extensions, and CI configuration for **PawGram X** in [`pawjects/PawGram`](https://github.com/pawjects/PawGram).
 
-## How to Use
+## Building
 
-### Prebuilt Releases
-
-1. Download the latest built APK or patch bundle artifact from this repository's GitHub Releases page (or trigger the **Build PawGram APK** workflow under **Actions**).
-2. Install the Unclone build in place of stock Instagram, or the Clone build (`paw.instagram.android`) alongside it.
-
-### Build from Source
-
-Requires JDK 21 and access to resolve Gradle dependencies:
+Run from `patchset/` with JDK 21:
 
 ```bash
 ./gradlew :patches:build
 ```
 
-Pass `-PpawgramBuildTag=pawgram-v1.0.0` to embed a release tag for **Build info** and **Diagnostics** (defaults to `dev`).
+Pass `-PpawgramBuildTag=pawgram-ci-v1.0.0` to embed a release tag for **Build info** and **Diagnostics** (defaults to `dev`).
 
-The compiled patch bundle is written to `patches/build/libs/`. You can validate the bundled MobileConfig overrides beforehand with `python3 scripts/validate_config.py`.
+Validate the bundled MobileConfig overrides before building:
 
-## Links & Community
+```bash
+python3 scripts/validate_config.py
+```
 
-- **Website:** [https://pawgram-meow.vercel.app](https://pawgram-meow.vercel.app)
-- **PawGram Repo:** [https://github.com/pawjects/PawGram](https://github.com/pawjects/PawGram)
-- **Pawjects Org:** [https://github.com/pawjects](https://github.com/pawjects)
-- **Telegram:** [@pawjects](https://t.me/pawjects) • [@pawgramapp](https://t.me/pawgramapp) • [@PawDownloaderRobot](https://t.me/PawDownloaderRobot)
+Automated APK builds run through `.github/workflows/build-pawgram-ci.yml` using the tracked `pawgram-default.keystore` and GitHub's built-in `GITHUB_TOKEN`.
 
-## Credits & Disclaimer
+## Credits
 
 Based on [Instafel](https://github.com/mamiiblt/instafel) by mamiiblt (MIT License).
 

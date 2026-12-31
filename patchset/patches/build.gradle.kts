@@ -2,12 +2,12 @@ group = "app.pawjects.pawgram"
 
 patches {
     about {
-        name = "PawGramCI"
+        name = "PawGram"
         description = "Patches for PawGram X (Instagram)"
-        source = "https://github.com/skykoderhere/PawGramCI"
+        source = "https://github.com/pawjects/PawGram"
         author = "Pawjects"
         contact = "https://t.me/pawjects"
-        website = "https://github.com/skykoderhere/PawGramCI"
+        website = "https://github.com/pawjects/PawGram"
         license = "GPLv3"
     }
 }

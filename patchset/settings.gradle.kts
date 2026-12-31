@@ -1,4 +1,4 @@
-rootProject.name = "PawGramCI"
+rootProject.name = "PawGram-Patchset"
 
 pluginManagement {
     repositories {

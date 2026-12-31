@@ -214,7 +214,7 @@ public class PawGramAboutActivity extends Activity {
                 JSONObject release = new JSONObject(body.toString());
                 String latestTag = release.optString("tag_name", "").trim();
                 String releaseUrl = release.optString(
-                        "html_url", "https://github.com/skykoderhere/PawGramCI/releases");
+                        "html_url", "https://github.com/pawjects/PawGram/releases");
 
                 boolean newer = isNewerVersion(latestTag, PawGramEnv.BUILD_TAG);
                 main.post(() -> {
