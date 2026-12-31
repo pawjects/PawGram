@@ -1,0 +1,1682 @@
+name: Build & Release PawGram APK
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: Release tag from instafel/source-apks (use 'latest' for newest Alpha)
+        required: !!bool 'false'
+        type: string
+        default: latest
+      release_tag:
+        description: GitHub Release tag name for this repo
+        required: !!bool 'true'
+        type: string
+        default: pawgram-v1.0.0
+      build_clone:
+        description: Also build a Clone APK that installs alongside stock Instagram
+        required: !!bool 'false'
+        type: boolean
+        default: !!bool 'false'
+      enable_patches:
+        description: Comma-separated patch names to explicitly enable (-e)
+        required: !!bool 'false'
+        type: string
+        default: Add PawGram menu
+      exclude_patches:
+        description: Comma-separated patch names to disable (-d)
+        required: !!bool 'false'
+        type: string
+        default: ''
+permissions:
+  contents: write
+  packages: read
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Set up Java 21
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+    - name: Validate canonical MetaConfig payload and stage build asset
+      run: |
+        set -euo pipefail
+        python3 scripts/validate_config.py
+        install -D config/mc_overrides.json extensions/extension/src/main/assets/mc_overrides.json
+        cmp config/mc_overrides.json extensions/extension/src/main/assets/mc_overrides.json
+    - name: Build patch bundle with build tag
+      env:
+        GITHUB_ACTOR: ${{ github.actor }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+      run: |
+        set -euo pipefail
+        chmod +x gradlew
+        ./gradlew clean :patches:buildAndroid -PpawgramBuildTag="${RELEASE_TAG}" --no-daemon
+    - name: Locate compiled patch bundle
+      id: bundle
+      run: |
+        set -euo pipefail
+        PATCHES_MPP="$(find patches/build/libs -maxdepth 1 -type f -name '*.mpp' ! -name '*-javadoc.mpp' ! -name '*-sources.mpp' | head -n 1)"
+        if [ -z "${PATCHES_MPP}" ] || [ ! -s "${PATCHES_MPP}" ]; then
+          echo "ERROR: No compiled patch bundle found in patches/build/libs/" >&2
+          ls -la patches/build/libs/ || true
+          exit 1
+        fi
+        echo "Found bundle: ${PATCHES_MPP} ($(stat -c%s "${PATCHES_MPP}") bytes)"
+        echo "path=${PATCHES_MPP}" >> "${GITHUB_OUTPUT}"
+    - name: Download latest patcher CLI
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -euo pipefail
+        CLI_URL="$(curl -fsSL \
+          -H "Authorization: Bearer ${GH_TOKEN}" \
+          -H "Accept: application/vnd.github+json" \
+          "https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest" \
+          | jq -r '.assets[] | select(.name | test("^morphe-desktop-.*-all\\.jar$")) | .browser_download_url' \
+          | head -n 1)"
+        if [ -z "${CLI_URL}" ] || [ "${CLI_URL}" = "null" ]; then
+          echo "ERROR: Could not find morphe-desktop-*-all.jar in latest MorpheApp/morphe-desktop release." >&2
+          exit 1
+        fi
+        echo "Downloading ${CLI_URL}"
+        curl -fSL -o morphe-desktop.jar "${CLI_URL}"
+        test -s morphe-desktop.jar
+        echo "Downloaded morphe-desktop.jar ($(stat -c%s morphe-desktop.jar) bytes)"
+    - name: Fetch and bundle Instagram APKs from instafel/source-apks
+      id: source
+      env:
+        SOURCE_TAG: ${{ inputs.source_tag }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -euo pipefail
+        TAG_INPUT="${SOURCE_TAG:-latest}"
+        if [ "${TAG_INPUT}" = "latest" ]; then
+          API_URL="https://api.github.com/repos/instafel/source-apks/releases/latest"
+        else
+          API_URL="https://api.github.com/repos/instafel/source-apks/releases/tags/${TAG_INPUT}"
+        fi
+
+        echo "Querying ${API_URL}"
+        RELEASE_JSON="$(curl -fsSL \
+          -H "Authorization: Bearer ${GH_TOKEN}" \
+          -H "Accept: application/vnd.github+json" \
+          "${API_URL}")"
+
+        SOURCE_VERSION="$(printf '%s' "${RELEASE_JSON}" | jq -r '.tag_name')"
+        if [ -z "${SOURCE_VERSION}" ] || [ "${SOURCE_VERSION}" = "null" ]; then
+          echo "ERROR: Could not resolve tag_name from instafel/source-apks release." >&2
+          exit 1
+        fi
+        echo "Resolved release tag: ${SOURCE_VERSION}"
+
+        HAS_ARM64="$(printf '%s' "${RELEASE_JSON}" | jq -r '[.assets[] | select(.name | endswith(".apk")) | select(.name | test("arm64[-_]?v8a"; "i"))] | length > 0')"
+        HAS_ARMV7="$(printf '%s' "${RELEASE_JSON}" | jq -r '[.assets[] | select(.name | endswith(".apk")) | select(.name | test("armeabi[-_]?v7a"; "i"))] | length > 0')"
+
+        mkdir -p downloads
+        rm -f downloads/*.apk stock.apks
+
+        while IFS=$'\t' read -r ASSET_NAME ASSET_URL; do
+          [ -z "${ASSET_NAME}" ] && continue
+          if [ "${HAS_ARM64}" = "true" ] && [ "${HAS_ARMV7}" = "true" ]; then
+            if printf '%s' "${ASSET_NAME}" | grep -qiE 'armeabi[-_]?v7a'; then
+              echo "Skipping 32-bit split: ${ASSET_NAME}"
+              continue
+            fi
+          fi
+          echo "Downloading ${ASSET_NAME}..."
+          curl -fSL -o "downloads/${ASSET_NAME}" "${ASSET_URL}"
+          test -s "downloads/${ASSET_NAME}"
+        done < <(printf '%s' "${RELEASE_JSON}" | jq -r '.assets[] | select(.name | endswith(".apk")) | "\(.name)\t\(.browser_download_url)"')
+
+        APK_FILES=(downloads/*.apk)
+        APK_COUNT="${#APK_FILES[@]}"
+        if [ "${APK_COUNT}" -eq 0 ] || [ ! -e "${APK_FILES[0]}" ]; then
+          echo "ERROR: No .apk assets were downloaded from instafel/source-apks (${SOURCE_VERSION})." >&2
+          exit 1
+        fi
+
+        echo "Downloaded ${APK_COUNT} APK file(s):"
+        ls -lh downloads/*.apk
+
+        ALL_NAMES="$(ls -1 downloads/*.apk | tr '\n' ' ')"
+        if printf '%s' "${ALL_NAMES}" | grep -qiE 'arm64[-_]?v8a'; then
+          ABI="arm64-v8a"
+        elif printf '%s' "${ALL_NAMES}" | grep -qiE 'armeabi[-_]?v7a'; then
+          ABI="armeabi-v7a"
+        else
+          ABI="universal"
+        fi
+
+        DPI_LIST="$(printf '%s' "${ALL_NAMES}" | grep -oiE '(ldpi|mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi|nodpi|tvdpi)' | sort -u | tr '[:upper:]' '[:lower:]' | paste -sd',' - || true)"
+        if [ -z "${DPI_LIST}" ]; then
+          DPI_LIST="multi"
+        fi
+        echo "Detected ABI: ${ABI} | DPI: ${DPI_LIST}"
+
+        if [ "${APK_COUNT}" -gt 1 ]; then
+          zip -j -0 stock.apks downloads/*.apk
+          INPUT_APP="stock.apks"
+          echo "Bundled splits into ${INPUT_APP} ($(stat -c%s "${INPUT_APP}") bytes)"
+        else
+          INPUT_APP="${APK_FILES[0]}"
+          echo "Using single APK directly: ${INPUT_APP} ($(stat -c%s "${INPUT_APP}") bytes)"
+        fi
+
+        echo "input_app=${INPUT_APP}" >> "${GITHUB_OUTPUT}"
+        echo "source_version=${SOURCE_VERSION}" >> "${GITHUB_OUTPUT}"
+        echo "abi=${ABI}" >> "${GITHUB_OUTPUT}"
+        echo "dpi=${DPI_LIST}" >> "${GITHUB_OUTPUT}"
+    - name: Verify pinned signing keystore
+      run: |
+        set -euo pipefail
+        if [ ! -f pawgram-default.keystore ] || [ ! -s pawgram-default.keystore ]; then
+          echo "ERROR: pawgram-default.keystore is missing or empty. Refusing to generate a replacement key because that breaks in-place updates." >&2
+          exit 1
+        fi
+        echo "Using existing pawgram-default.keystore ($(stat -c%s pawgram-default.keystore) bytes)"
+
+        EXPECTED_KEY_SHA256="bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3"
+        KEYTOOL_OUT="$(keytool -list -v -keystore pawgram-default.keystore -storepass pawgram123 -alias pawgram 2>&1)"
+        ACTUAL_KEY_SHA256="$(printf '%s\n' "${KEYTOOL_OUT}" | sed -nE 's/^[[:space:]]*SHA256:[[:space:]]*([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
+        if [ -z "${ACTUAL_KEY_SHA256}" ]; then
+          echo "ERROR: Could not extract SHA-256 certificate fingerprint from pawgram-default.keystore (alias 'pawgram')." >&2
+          echo "${KEYTOOL_OUT}" >&2
+          exit 1
+        fi
+        if [ "${ACTUAL_KEY_SHA256}" != "${EXPECTED_KEY_SHA256}" ]; then
+          echo "ERROR: Keystore certificate SHA-256 mismatch! Expected '${EXPECTED_KEY_SHA256}', got '${ACTUAL_KEY_SHA256}'. Refusing to sign because a different key breaks in-place updates." >&2
+          exit 1
+        fi
+        echo "Verified pinned keystore certificate SHA-256: ${ACTUAL_KEY_SHA256}"
+    - name: Pass 1 — Patch and sign Unclone APK with strict verification
+      id: unclone
+      env:
+        PATCHES_MPP: ${{ steps.bundle.outputs.path }}
+        INPUT_APP: ${{ steps.source.outputs.input_app }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+        SOURCE_VERSION: ${{ steps.source.outputs.source_version }}
+        ABI: ${{ steps.source.outputs.abi }}
+        ENABLE_PATCHES: ${{ inputs.enable_patches }}
+        EXCLUDE_PATCHES: ${{ inputs.exclude_patches }}
+      run: |
+        set -euo pipefail
+        SAFE_TAG="${RELEASE_TAG//\//-}"
+        SAFE_SOURCE="${SOURCE_VERSION//\//-}"
+        OUT_APK="PawGramX_${SAFE_TAG}_${SAFE_SOURCE}_${ABI}.apk"
+        REPORT_JSON="patch-unclone.json"
+
+        HELP_TEXT="$(java -jar morphe-desktop.jar patch --help 2>&1 || true)"
+        echo "=== Patcher CLI patch --help ==="
+        echo "${HELP_TEXT}"
+        echo "==============================="
+
+        ALIAS_FLAG="--keystore-entry-alias"
+        if ! printf '%s' "${HELP_TEXT}" | grep -q -- '--keystore-entry-alias'; then
+          ALIAS_FLAG="--alias"
+        fi
+
+        KEY_PASS_FLAG="--keystore-entry-password"
+        if ! printf '%s' "${HELP_TEXT}" | grep -q -- '--keystore-entry-password'; then
+          KEY_PASS_FLAG="--key-password"
+        fi
+
+        PATCH_ARGS=(-p "${PATCHES_MPP}")
+
+        if [ -n "${ENABLE_PATCHES}" ]; then
+          IFS=',' read -r -a ENABLED_ARRAY <<< "${ENABLE_PATCHES}"
+          for raw_name in "${ENABLED_ARRAY[@]}"; do
+            name="$(printf '%s' "${raw_name}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -n "${name}" ]; then
+              PATCH_ARGS+=(-e "${name}")
+            fi
+          done
+        fi
+
+        if [ -n "${EXCLUDE_PATCHES}" ]; then
+          IFS=',' read -r -a EXCLUDED_ARRAY <<< "${EXCLUDE_PATCHES}"
+          for raw_name in "${EXCLUDED_ARRAY[@]}"; do
+            name="$(printf '%s' "${raw_name}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -n "${name}" ]; then
+              PATCH_ARGS+=(-d "${name}")
+            fi
+          done
+        fi
+
+        rm -f "${REPORT_JSON}"
+        PATCH_ARGS+=(
+          -r "${REPORT_JSON}"
+          --keystore pawgram-default.keystore
+          --keystore-password pawgram123
+          "${ALIAS_FLAG}" pawgram
+          "${KEY_PASS_FLAG}" pawgram123
+          -o "${OUT_APK}"
+          "${INPUT_APP}"
+        )
+
+        set +e
+        java -jar morphe-desktop.jar patch "${PATCH_ARGS[@]}" 2>&1 | tee patch-unclone.log
+        CLI_EXIT="${PIPESTATUS[0]}"
+        set -e
+
+        if [ -f "${REPORT_JSON}" ]; then
+          echo "=== ${REPORT_JSON} ==="
+          cat "${REPORT_JSON}"
+          echo ""
+          echo "==========================="
+        fi
+
+        if [ "${CLI_EXIT}" -ne 0 ]; then
+          echo "ERROR: Patcher CLI exited with status ${CLI_EXIT} during Unclone build." >&2
+          exit 1
+        fi
+
+        if grep -qiE 'Failed to apply|PatchException|\bSEVERE\b|No patches applied|0 patches applied' patch-unclone.log; then
+          echo "ERROR: Patch failures detected in patch-unclone.log." >&2
+          grep -niE 'Failed to apply|PatchException|\bSEVERE\b|No patches applied|0 patches applied' patch-unclone.log >&2 || true
+          exit 1
+        fi
+
+        REPORT_PATH="${REPORT_JSON}" REQUIRED_PATCHES="${ENABLE_PATCHES}" python3 - <<'PY'
+        import json
+        import os
+        import sys
+
+        report_path = os.environ["REPORT_PATH"]
+        required = [
+            item.strip()
+            for item in os.environ.get("REQUIRED_PATCHES", "").split(",")
+            if item.strip()
+        ]
+
+        if not os.path.isfile(report_path) or os.path.getsize(report_path) == 0:
+            print(f"ERROR: Missing or empty build JSON report: {report_path}", file=sys.stderr)
+            sys.exit(1)
+
+        try:
+            with open(report_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception as exc:
+            print(f"ERROR: Failed to parse {report_path}: {exc}", file=sys.stderr)
+            sys.exit(1)
+
+        applied = set()
+        failed = {}
+        skipped = set()
+        explicit_error_messages = []
+        numeric_failed = 0
+
+        def norm(name):
+            return str(name).strip().lower()
+
+        def classify_status(raw):
+            s = str(raw).strip().lower()
+            if any(tok in s for tok in ("fail", "error", "crash", "exception")):
+                return "failed"
+            if any(tok in s for tok in ("skip", "exclud", "disabl", "incompat", "not_applied", "not applied", "unapplied", "ignored")):
+                return "skipped"
+            if any(tok in s for tok in ("appl", "success", "succeed", "ok", "pass", "done", "complet")):
+                return "applied"
+            return None
+
+        def record(name, status, detail=""):
+            if not name:
+                return
+            n = norm(name)
+            if status == "failed":
+                failed[n] = (str(name), str(detail))
+            elif status == "skipped":
+                skipped.add(n)
+            elif status == "applied":
+                applied.add(n)
+
+        def extract_name(obj):
+            for key in ("name", "patchName", "patch", "title", "id"):
+                val = obj.get(key)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+            return ""
+
+        def walk(node, bucket=None):
+            global numeric_failed
+            if isinstance(node, list):
+                for item in node:
+                    if isinstance(item, str) and bucket:
+                        record(item, bucket)
+                    else:
+                        walk(item, bucket)
+                return
+            if not isinstance(node, dict):
+                return
+
+            lower_keys = {str(k).lower(): v for k, v in node.items()}
+
+            for err_key in ("error", "exception", "errormessage"):
+                val = lower_keys.get(err_key)
+                if isinstance(val, str) and val.strip():
+                    explicit_error_messages.append(val.strip())
+
+            for count_key in ("failedcount", "failurecount", "errorcount", "failed_count", "error_count"):
+                val = lower_keys.get(count_key)
+                if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+                    numeric_failed = max(numeric_failed, int(val))
+
+            name = extract_name(node)
+            status = None
+            detail = lower_keys.get("error") or lower_keys.get("reason") or lower_keys.get("message") or ""
+
+            for status_key in ("status", "result", "state", "outcome"):
+                if status_key in lower_keys and isinstance(lower_keys[status_key], (str, bool)):
+                    status = classify_status(lower_keys[status_key]) or status
+
+            if status is None:
+                if lower_keys.get("failed") is True:
+                    status = "failed"
+                elif lower_keys.get("skipped") is True or lower_keys.get("excluded") is True or lower_keys.get("disabled") is True:
+                    status = "skipped"
+                elif lower_keys.get("applied") is True or lower_keys.get("success") is True or lower_keys.get("succeeded") is True:
+                    status = "applied"
+                elif lower_keys.get("applied") is False or lower_keys.get("success") is False or lower_keys.get("succeeded") is False:
+                    status = "failed" if detail else "skipped"
+                elif bucket:
+                    status = bucket
+
+            has_nested_collections = any(
+                k in lower_keys and isinstance(lower_keys[k], (list, dict))
+                for k in ("patches", "results", "patchresults", "patch_results", "applied", "failed", "succeeded", "errors", "skipped", "disabled", "excluded", "bundles", "entries", "items")
+            )
+
+            if name and status and not has_nested_collections:
+                record(name, status, detail)
+            elif name and status in ("applied", "failed", "skipped") and any(
+                k in lower_keys for k in ("status", "result", "state", "outcome", "applied", "failed", "skipped", "excluded", "disabled")
+            ):
+                record(name, status, detail)
+
+            bucket_map = {
+                "applied": "applied",
+                "appliedpatches": "applied",
+                "applied_patches": "applied",
+                "succeeded": "applied",
+                "success": "applied",
+                "failed": "failed",
+                "failedpatches": "failed",
+                "failed_patches": "failed",
+                "errors": "failed",
+                "skipped": "skipped",
+                "skippedpatches": "skipped",
+                "skipped_patches": "skipped",
+                "disabled": "skipped",
+                "disabledpatches": "skipped",
+                "excluded": "skipped",
+                "excludedpatches": "skipped",
+            }
+            for k, v in node.items():
+                kl = str(k).lower()
+                if isinstance(v, (list, dict)):
+                    next_bucket = bucket_map.get(kl, bucket)
+                    walk(v, next_bucket)
+
+        walk(data)
+
+        print(f"Report summary ({report_path}): applied={len(applied)}, skipped={len(skipped)}, failed={len(failed)}")
+
+        errors_found = False
+        if failed or numeric_failed > 0:
+            print("ERROR: Patch failures reported in JSON report:", file=sys.stderr)
+            for _, (orig, detail) in sorted(failed.items()):
+                suffix = f" ({detail})" if detail else ""
+                print(f"  - {orig}{suffix}", file=sys.stderr)
+            if not failed and numeric_failed > 0:
+                print(f"  - failed count = {numeric_failed}", file=sys.stderr)
+            errors_found = True
+
+        if not applied:
+            if explicit_error_messages:
+                print(f"ERROR: Report contains errors: {explicit_error_messages}", file=sys.stderr)
+            print("ERROR: No applied patches were recorded in JSON report.", file=sys.stderr)
+            errors_found = True
+
+        missing_required = []
+        for req in required:
+            rn = norm(req)
+            if rn in failed:
+                missing_required.append(f"{req} (failed)")
+            elif rn in skipped:
+                missing_required.append(f"{req} (skipped)")
+            elif rn not in applied:
+                missing_required.append(f"{req} (not applied)")
+
+        if missing_required:
+            print("ERROR: Required patch(es) were not applied:", file=sys.stderr)
+            for item in missing_required:
+                print(f"  - {item}", file=sys.stderr)
+            errors_found = True
+
+        if errors_found:
+            sys.exit(1)
+        print("All required patches verified as applied.")
+        PY
+
+        if [ ! -s "${OUT_APK}" ]; then
+          echo "ERROR: Expected signed output APK not found or empty: ${OUT_APK}" >&2
+          exit 1
+        fi
+
+        SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+        APKSIGNER="$(command -v apksigner || find "${SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        ZIPALIGN_BIN="$(command -v zipalign || find "${SDK_ROOT}/build-tools" -name zipalign -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        if [ -z "${APKSIGNER}" ] || [ ! -x "${APKSIGNER}" ]; then
+          echo "ERROR: apksigner was not found in PATH or ${SDK_ROOT}/build-tools." >&2
+          exit 1
+        fi
+        if [ -z "${ZIPALIGN_BIN}" ] || [ ! -x "${ZIPALIGN_BIN}" ]; then
+          echo "ERROR: zipalign was not found in PATH or ${SDK_ROOT}/build-tools." >&2
+          exit 1
+        fi
+
+        WORK_DIR="packaging-unclone"
+        mkdir -p "${WORK_DIR}"
+        NORM_APK="${WORK_DIR}/normalized.apk"
+        ALIGNED_APK="${WORK_DIR}/aligned.apk"
+        rm -f "${NORM_APK}" "${ALIGNED_APK}" "${OUT_APK}.idsig"
+
+        echo "Normalizing Unclone APK (ZIP_STORED for resources.arsc & lib/*.so, stripping stale META-INF signatures)..."
+        SRC_APK="${OUT_APK}" DST_APK="${NORM_APK}" python3 - <<'PY'
+        import os
+        import zipfile
+
+        src_apk = os.environ["SRC_APK"]
+        dst_apk = os.environ["DST_APK"]
+
+        def should_strip(name):
+            if not name.startswith("META-INF/"):
+                return False
+            upper = name.upper()
+            return upper.endswith((".SF", ".RSA", ".DSA", ".EC")) or upper == "META-INF/MANIFEST.MF"
+
+        def must_store(name):
+            return name == "resources.arsc" or (name.startswith("lib/") and name.endswith(".so"))
+
+        stripped = []
+        stored_fixed = []
+        seen = set()
+
+        with zipfile.ZipFile(src_apk, "r") as zin, \
+             zipfile.ZipFile(dst_apk, "w", allowZip64=True) as zout:
+            for info in zin.infolist():
+                if should_strip(info.filename):
+                    stripped.append(info.filename)
+                    continue
+                if info.filename in seen:
+                    continue
+                seen.add(info.filename)
+
+                data = zin.read(info.filename)
+                target_ct = zipfile.ZIP_STORED if must_store(info.filename) else info.compress_type
+                if must_store(info.filename) and info.compress_type != zipfile.ZIP_STORED:
+                    stored_fixed.append(info.filename)
+
+                out_info = zipfile.ZipInfo(filename=info.filename, date_time=info.date_time)
+                out_info.compress_type = target_ct
+                out_info.comment = info.comment
+                out_info.extra = info.extra
+                out_info.create_system = info.create_system
+                out_info.create_version = info.create_version
+                out_info.extract_version = info.extract_version
+                out_info.internal_attr = info.internal_attr
+                out_info.external_attr = info.external_attr
+                out_info.flag_bits = info.flag_bits & ~0x08
+                zout.writestr(out_info, data, compress_type=target_ct)
+
+        print(f"    Normalized ZIP: stripped={len(stripped)} stale META-INF file(s), converted_to_stored={len(stored_fixed)}")
+        PY
+
+        ALIGN_ARGS=(-p -f 4)
+        VERIFY_ARGS=(-p 4)
+        if "${ZIPALIGN_BIN}" 2>&1 | grep -qE '(^|[[:space:]])-P([[:space:]]|<|$)'; then
+          ALIGN_ARGS=(-P 16 -f 4)
+          VERIFY_ARGS=(-P 16 4)
+        fi
+
+        echo "Running zipalign (${ALIGN_ARGS[*]}) strictly before signing..."
+        "${ZIPALIGN_BIN}" "${ALIGN_ARGS[@]}" "${NORM_APK}" "${ALIGNED_APK}"
+
+        echo "Signing aligned Unclone APK with apksigner (--min-sdk-version 21, V1+V2+V3 enabled, V4 disabled)..."
+        "${APKSIGNER}" sign \
+          --ks pawgram-default.keystore \
+          --ks-pass pass:pawgram123 \
+          --ks-key-alias pawgram \
+          --key-pass pass:pawgram123 \
+          --min-sdk-version 21 \
+          --v1-signing-enabled true \
+          --v2-signing-enabled true \
+          --v3-signing-enabled true \
+          --v4-signing-enabled false \
+          --out "${OUT_APK}" \
+          "${ALIGNED_APK}"
+        rm -f "${OUT_APK}.idsig" "${NORM_APK}" "${ALIGNED_APK}"
+
+        echo "Verifying archive integrity with unzip -t..."
+        unzip -t "${OUT_APK}" >/dev/null
+
+        if ! "${ZIPALIGN_BIN}" -c "${VERIFY_ARGS[@]}" "${OUT_APK}"; then
+          echo "ERROR: Post-sign zipalign check (${VERIFY_ARGS[*]}) failed for Unclone APK!" >&2
+          exit 1
+        fi
+        echo "    Post-sign zipalign (${VERIFY_ARGS[*]}): OK"
+
+        APK_PATH="${OUT_APK}" python3 - <<'PY'
+        import os
+        import sys
+        import zipfile
+
+        apk_path = os.environ["APK_PATH"]
+        bad = []
+        with zipfile.ZipFile(apk_path, "r") as zf:
+            infos = zf.infolist()
+            arsc = next((i for i in infos if i.filename == "resources.arsc"), None)
+            if arsc is not None and arsc.compress_type != zipfile.ZIP_STORED:
+                bad.append(f"resources.arsc compress_type={arsc.compress_type} (expected 0 / Stored)")
+            for i in infos:
+                if i.filename.startswith("lib/") and i.filename.endswith(".so") and i.compress_type != zipfile.ZIP_STORED:
+                    bad.append(f"{i.filename} compress_type={i.compress_type} (expected 0 / Stored)")
+            print(f"    Stored check: resources.arsc={'Stored' if (arsc and arsc.compress_type == 0) else ('MISSING' if arsc is None else 'COMPRESSED')}, bad_entries={len(bad)}")
+        if bad:
+            for b in bad[:20]:
+                print(f"ERROR: {b}", file=sys.stderr)
+            sys.exit(1)
+        PY
+
+        echo "Checking META-INF signature entries inside ${OUT_APK}..."
+        APK_PATH="${OUT_APK}" python3 - <<'PY'
+        import os
+        import zipfile
+
+        with zipfile.ZipFile(os.environ["APK_PATH"], "r") as zf:
+            names = [i.filename for i in zf.infolist() if i.filename.startswith("META-INF/")]
+        sf_files = sorted(n for n in names if n.upper().endswith(".SF"))
+        sig_files = sorted(n for n in names if n.upper().endswith((".RSA", ".DSA", ".EC")))
+        mf_files = sorted(n for n in names if n.upper() == "META-INF/MANIFEST.MF")
+        print(f"    META-INF present: MANIFEST.MF={len(mf_files)}, .SF={sf_files or 'NONE'}, .RSA/.DSA/.EC={sig_files or 'NONE'}")
+        PY
+
+        echo "Verifying Unclone APK signature (native minSdk check) with ${APKSIGNER}..."
+        NATIVE_VERIFY_OUT="$("${APKSIGNER}" verify --verbose --print-certs "${OUT_APK}" 2>&1)"
+        echo "${NATIVE_VERIFY_OUT}"
+        if ! printf '%s\n' "${NATIVE_VERIFY_OUT}" | grep -Fxq "Verifies"; then
+          echo "ERROR: Native apksigner verify did not report 'Verifies' for Unclone APK." >&2
+          exit 1
+        fi
+        if ! printf '%s\n' "${NATIVE_VERIFY_OUT}" | grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true"; then
+          echo "ERROR: Native apksigner verify did not confirm v3 scheme for Unclone APK." >&2
+          exit 1
+        fi
+
+        echo "Verifying Unclone APK signature schemes (--min-sdk-version 21, V1+V2+V3) with ${APKSIGNER}..."
+        VERIFY_OUT="$("${APKSIGNER}" verify --min-sdk-version 21 --verbose --print-certs "${OUT_APK}" 2>&1)"
+        echo "${VERIFY_OUT}"
+        for scheme in \
+          "Verified using v1 scheme (JAR signing): true" \
+          "Verified using v2 scheme (APK Signature Scheme v2): true" \
+          "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+          if ! printf '%s\n' "${VERIFY_OUT}" | grep -Fq "${scheme}"; then
+            echo "ERROR: Missing expected signature verification line for Unclone APK (--min-sdk-version 21): '${scheme}'" >&2
+            exit 1
+          fi
+        done
+        VERIFY_OUT="${VERIFY_OUT}" LABEL="Unclone APK" EXPECTED_SHA256="bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3" python3 - <<'PY'
+        import os
+        import re
+        import sys
+
+        verify_out = os.environ["VERIFY_OUT"]
+        label = os.environ["LABEL"]
+        expected = os.environ["EXPECTED_SHA256"].replace(":", "").lower()
+
+        matches = re.findall(
+            r"^(?:Signer #\d+|V\d+(?:\.\d+)? Signer):?\s+certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)",
+            verify_out,
+            re.M,
+        )
+        digests = [m.replace(":", "").lower() for m in matches]
+        if not digests:
+            print(f"ERROR: Could not extract signer certificate SHA-256 digest from apksigner verify output for {label}.", file=sys.stderr)
+            sys.exit(1)
+
+        mismatched = [d for d in digests if d != expected]
+        if mismatched:
+            print(
+                f"ERROR: Signed {label} certificate SHA-256 mismatch! "
+                f"Expected '{expected}', got {mismatched}.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        print(f"Verified native V3 + multi-scheme V1/V2/V3 + pinned signer SHA-256 ({digests[0]}, {len(digests)} signer entry/entries) for {label}: OK")
+        PY
+
+        echo "Verified Unclone APK: ${OUT_APK} ($(stat -c%s "${OUT_APK}") bytes)"
+        echo "out_apk=${OUT_APK}" >> "${GITHUB_OUTPUT}"
+        echo "alias_flag=${ALIAS_FLAG}" >> "${GITHUB_OUTPUT}"
+        echo "key_pass_flag=${KEY_PASS_FLAG}" >> "${GITHUB_OUTPUT}"
+    - name: Pass 2 — Build Clone APK using native Clone app patch
+      id: clone
+      if: ${{ inputs.build_clone }}
+      env:
+        PATCHES_MPP: ${{ steps.bundle.outputs.path }}
+        UNCLONE_APK: ${{ steps.unclone.outputs.out_apk }}
+        INPUT_APP: ${{ steps.source.outputs.input_app }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+        SOURCE_VERSION: ${{ steps.source.outputs.source_version }}
+        ABI: ${{ steps.source.outputs.abi }}
+        ALIAS_FLAG: ${{ steps.unclone.outputs.alias_flag }}
+        KEY_PASS_FLAG: ${{ steps.unclone.outputs.key_pass_flag }}
+      run: |
+        set -euo pipefail
+        SAFE_TAG="${RELEASE_TAG//\//-}"
+        SAFE_SOURCE="${SOURCE_VERSION//\//-}"
+        CLONE_APK="PawGramX_${SAFE_TAG}_${SAFE_SOURCE}_${ABI}_Clone.apk"
+        CLONE_PATCH="Clone app"
+        CLONE_REPORT="patch-clone.json"
+        rm -f "${CLONE_REPORT}"
+
+        PATCH_HELP="$(java -jar morphe-desktop.jar patch --help 2>&1 || true)"
+
+        CLONE_ARGS=(
+          --exclusive
+          -p "${PATCHES_MPP}"
+        )
+
+        CLONE_PACKAGE="paw.instagram.android"
+        CLONE_LABEL="PawGram"
+        if printf '%s' "${PATCH_HELP}" | grep -qE '(^|[[:space:],])-O([[:space:]=,]|$)'; then
+          echo "Applying native Clone app options: packageName=${CLONE_PACKAGE}, appLabel=${CLONE_LABEL}"
+          CLONE_ARGS+=(
+            -O "packageName=${CLONE_PACKAGE}"
+            -O "appLabel=${CLONE_LABEL}"
+          )
+        fi
+
+        CLONE_ARGS+=(
+          -e "${CLONE_PATCH}"
+          -r "${CLONE_REPORT}"
+          --keystore pawgram-default.keystore
+          --keystore-password pawgram123
+          "${ALIAS_FLAG}" pawgram
+          "${KEY_PASS_FLAG}" pawgram123
+          -o "${CLONE_APK}"
+          "${UNCLONE_APK}"
+        )
+
+        set +e
+        java -jar morphe-desktop.jar patch "${CLONE_ARGS[@]}" 2>&1 | tee patch-clone.log
+        CLI_EXIT="${PIPESTATUS[0]}"
+        set -e
+
+        if [ -f "${CLONE_REPORT}" ]; then
+          echo "=== ${CLONE_REPORT} ==="
+          cat "${CLONE_REPORT}"
+          echo ""
+          echo "========================="
+        fi
+
+        if [ "${CLI_EXIT}" -ne 0 ]; then
+          echo "ERROR: Patcher CLI exited with status ${CLI_EXIT} during Clone build." >&2
+          exit 1
+        fi
+
+        if grep -qiE 'Failed to apply|PatchException|\bSEVERE\b|No patches applied|0 patches applied' patch-clone.log; then
+          echo "ERROR: Patch failures detected in patch-clone.log." >&2
+          grep -niE 'Failed to apply|PatchException|\bSEVERE\b|No patches applied|0 patches applied' patch-clone.log >&2 || true
+          exit 1
+        fi
+
+        REPORT_PATH="${CLONE_REPORT}" REQUIRED_PATCHES="${CLONE_PATCH}" python3 - <<'PY'
+        import json
+        import os
+        import sys
+
+        report_path = os.environ["REPORT_PATH"]
+        required = [
+            item.strip()
+            for item in os.environ.get("REQUIRED_PATCHES", "").split(",")
+            if item.strip()
+        ]
+
+        if not os.path.isfile(report_path) or os.path.getsize(report_path) == 0:
+            print(f"ERROR: Missing or empty build JSON report: {report_path}", file=sys.stderr)
+            sys.exit(1)
+
+        try:
+            with open(report_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception as exc:
+            print(f"ERROR: Failed to parse {report_path}: {exc}", file=sys.stderr)
+            sys.exit(1)
+
+        applied = set()
+        failed = {}
+        skipped = set()
+        explicit_error_messages = []
+        numeric_failed = 0
+
+        def norm(name):
+            return str(name).strip().lower()
+
+        def classify_status(raw):
+            s = str(raw).strip().lower()
+            if any(tok in s for tok in ("fail", "error", "crash", "exception")):
+                return "failed"
+            if any(tok in s for tok in ("skip", "exclud", "disabl", "incompat", "not_applied", "not applied", "unapplied", "ignored")):
+                return "skipped"
+            if any(tok in s for tok in ("appl", "success", "succeed", "ok", "pass", "done", "complet")):
+                return "applied"
+            return None
+
+        def record(name, status, detail=""):
+            if not name:
+                return
+            n = norm(name)
+            if status == "failed":
+                failed[n] = (str(name), str(detail))
+            elif status == "skipped":
+                skipped.add(n)
+            elif status == "applied":
+                applied.add(n)
+
+        def extract_name(obj):
+            for key in ("name", "patchName", "patch", "title", "id"):
+                val = obj.get(key)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+            return ""
+
+        def walk(node, bucket=None):
+            global numeric_failed
+            if isinstance(node, list):
+                for item in node:
+                    if isinstance(item, str) and bucket:
+                        record(item, bucket)
+                    else:
+                        walk(item, bucket)
+                return
+            if not isinstance(node, dict):
+                return
+
+            lower_keys = {str(k).lower(): v for k, v in node.items()}
+
+            for err_key in ("error", "exception", "errormessage"):
+                val = lower_keys.get(err_key)
+                if isinstance(val, str) and val.strip():
+                    explicit_error_messages.append(val.strip())
+
+            for count_key in ("failedcount", "failurecount", "errorcount", "failed_count", "error_count"):
+                val = lower_keys.get(count_key)
+                if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+                    numeric_failed = max(numeric_failed, int(val))
+
+            name = extract_name(node)
+            status = None
+            detail = lower_keys.get("error") or lower_keys.get("reason") or lower_keys.get("message") or ""
+
+            for status_key in ("status", "result", "state", "outcome"):
+                if status_key in lower_keys and isinstance(lower_keys[status_key], (str, bool)):
+                    status = classify_status(lower_keys[status_key]) or status
+
+            if status is None:
+                if lower_keys.get("failed") is True:
+                    status = "failed"
+                elif lower_keys.get("skipped") is True or lower_keys.get("excluded") is True or lower_keys.get("disabled") is True:
+                    status = "skipped"
+                elif lower_keys.get("applied") is True or lower_keys.get("success") is True or lower_keys.get("succeeded") is True:
+                    status = "applied"
+                elif lower_keys.get("applied") is False or lower_keys.get("success") is False or lower_keys.get("succeeded") is False:
+                    status = "failed" if detail else "skipped"
+                elif bucket:
+                    status = bucket
+
+            has_nested_collections = any(
+                k in lower_keys and isinstance(lower_keys[k], (list, dict))
+                for k in ("patches", "results", "patchresults", "patch_results", "applied", "failed", "succeeded", "errors", "skipped", "disabled", "excluded", "bundles", "entries", "items")
+            )
+
+            if name and status and not has_nested_collections:
+                record(name, status, detail)
+            elif name and status in ("applied", "failed", "skipped") and any(
+                k in lower_keys for k in ("status", "result", "state", "outcome", "applied", "failed", "skipped", "excluded", "disabled")
+            ):
+                record(name, status, detail)
+
+            bucket_map = {
+                "applied": "applied",
+                "appliedpatches": "applied",
+                "applied_patches": "applied",
+                "succeeded": "applied",
+                "success": "applied",
+                "failed": "failed",
+                "failedpatches": "failed",
+                "failed_patches": "failed",
+                "errors": "failed",
+                "skipped": "skipped",
+                "skippedpatches": "skipped",
+                "skipped_patches": "skipped",
+                "disabled": "skipped",
+                "disabledpatches": "skipped",
+                "excluded": "skipped",
+                "excludedpatches": "skipped",
+            }
+            for k, v in node.items():
+                kl = str(k).lower()
+                if isinstance(v, (list, dict)):
+                    next_bucket = bucket_map.get(kl, bucket)
+                    walk(v, next_bucket)
+
+        walk(data)
+
+        print(f"Report summary ({report_path}): applied={len(applied)}, skipped={len(skipped)}, failed={len(failed)}")
+
+        errors_found = False
+        if failed or numeric_failed > 0:
+            print("ERROR: Patch failures reported in JSON report:", file=sys.stderr)
+            for _, (orig, detail) in sorted(failed.items()):
+                suffix = f" ({detail})" if detail else ""
+                print(f"  - {orig}{suffix}", file=sys.stderr)
+            if not failed and numeric_failed > 0:
+                print(f"  - failed count = {numeric_failed}", file=sys.stderr)
+            errors_found = True
+
+        if not applied:
+            if explicit_error_messages:
+                print(f"ERROR: Report contains errors: {explicit_error_messages}", file=sys.stderr)
+            print("ERROR: No applied patches were recorded in JSON report.", file=sys.stderr)
+            errors_found = True
+
+        missing_required = []
+        for req in required:
+            rn = norm(req)
+            if rn in failed:
+                missing_required.append(f"{req} (failed)")
+            elif rn in skipped:
+                missing_required.append(f"{req} (skipped)")
+            elif rn not in applied:
+                missing_required.append(f"{req} (not applied)")
+
+        if missing_required:
+            print("ERROR: Required patch(es) were not applied:", file=sys.stderr)
+            for item in missing_required:
+                print(f"  - {item}", file=sys.stderr)
+            errors_found = True
+
+        if errors_found:
+            sys.exit(1)
+        print("Clone patch verified as applied.")
+        PY
+
+        if [ ! -s "${CLONE_APK}" ]; then
+          echo "ERROR: Expected signed Clone APK not found or empty: ${CLONE_APK}" >&2
+          exit 1
+        fi
+
+        SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+        APKSIGNER="$(command -v apksigner || find "${SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        ZIPALIGN_BIN="$(command -v zipalign || find "${SDK_ROOT}/build-tools" -name zipalign -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        if [ -z "${APKSIGNER}" ] || [ ! -x "${APKSIGNER}" ]; then
+          echo "ERROR: apksigner was not found in PATH or ${SDK_ROOT}/build-tools." >&2
+          exit 1
+        fi
+        if [ -z "${ZIPALIGN_BIN}" ] || [ ! -x "${ZIPALIGN_BIN}" ]; then
+          echo "ERROR: zipalign was not found in PATH or ${SDK_ROOT}/build-tools." >&2
+          exit 1
+        fi
+
+        CLONE_WORK_DIR="packaging-clone"
+        mkdir -p "${CLONE_WORK_DIR}"
+        CLONE_NORM_APK="${CLONE_WORK_DIR}/normalized.apk"
+        CLONE_ALIGNED_APK="${CLONE_WORK_DIR}/aligned.apk"
+        rm -f "${CLONE_NORM_APK}" "${CLONE_ALIGNED_APK}" "${CLONE_APK}.idsig"
+
+        echo "Normalizing Clone APK (ZIP_STORED for resources.arsc & lib/*.so, stripping stale META-INF signatures)..."
+        SRC_APK="${CLONE_APK}" DST_APK="${CLONE_NORM_APK}" python3 - <<'PY'
+        import os
+        import zipfile
+
+        src_apk = os.environ["SRC_APK"]
+        dst_apk = os.environ["DST_APK"]
+
+        def should_strip(name):
+            if not name.startswith("META-INF/"):
+                return False
+            upper = name.upper()
+            return upper.endswith((".SF", ".RSA", ".DSA", ".EC")) or upper == "META-INF/MANIFEST.MF"
+
+        def must_store(name):
+            return name == "resources.arsc" or (name.startswith("lib/") and name.endswith(".so"))
+
+        stripped = []
+        stored_fixed = []
+        seen = set()
+
+        with zipfile.ZipFile(src_apk, "r") as zin, \
+             zipfile.ZipFile(dst_apk, "w", allowZip64=True) as zout:
+            for info in zin.infolist():
+                if should_strip(info.filename):
+                    stripped.append(info.filename)
+                    continue
+                if info.filename in seen:
+                    continue
+                seen.add(info.filename)
+
+                data = zin.read(info.filename)
+                target_ct = zipfile.ZIP_STORED if must_store(info.filename) else info.compress_type
+                if must_store(info.filename) and info.compress_type != zipfile.ZIP_STORED:
+                    stored_fixed.append(info.filename)
+
+                out_info = zipfile.ZipInfo(filename=info.filename, date_time=info.date_time)
+                out_info.compress_type = target_ct
+                out_info.comment = info.comment
+                out_info.extra = info.extra
+                out_info.create_system = info.create_system
+                out_info.create_version = info.create_version
+                out_info.extract_version = info.extract_version
+                out_info.internal_attr = info.internal_attr
+                out_info.external_attr = info.external_attr
+                out_info.flag_bits = info.flag_bits & ~0x08
+                zout.writestr(out_info, data, compress_type=target_ct)
+
+        print(f"    Normalized ZIP: stripped={len(stripped)} stale META-INF file(s), converted_to_stored={len(stored_fixed)}")
+        PY
+
+        CLONE_ALIGN_ARGS=(-p -f 4)
+        CLONE_VERIFY_ARGS=(-p 4)
+        if "${ZIPALIGN_BIN}" 2>&1 | grep -qE '(^|[[:space:]])-P([[:space:]]|<|$)'; then
+          CLONE_ALIGN_ARGS=(-P 16 -f 4)
+          CLONE_VERIFY_ARGS=(-P 16 4)
+        fi
+
+        echo "Running zipalign (${CLONE_ALIGN_ARGS[*]}) strictly before signing..."
+        "${ZIPALIGN_BIN}" "${CLONE_ALIGN_ARGS[@]}" "${CLONE_NORM_APK}" "${CLONE_ALIGNED_APK}"
+
+        echo "Signing aligned Clone APK with apksigner (--min-sdk-version 21, V1+V2+V3 enabled, V4 disabled)..."
+        "${APKSIGNER}" sign \
+          --ks pawgram-default.keystore \
+          --ks-pass pass:pawgram123 \
+          --ks-key-alias pawgram \
+          --key-pass pass:pawgram123 \
+          --min-sdk-version 21 \
+          --v1-signing-enabled true \
+          --v2-signing-enabled true \
+          --v3-signing-enabled true \
+          --v4-signing-enabled false \
+          --out "${CLONE_APK}" \
+          "${CLONE_ALIGNED_APK}"
+        rm -f "${CLONE_APK}.idsig" "${CLONE_NORM_APK}" "${CLONE_ALIGNED_APK}"
+
+        echo "Verifying Clone archive integrity with unzip -t..."
+        unzip -t "${CLONE_APK}" >/dev/null
+
+        if ! "${ZIPALIGN_BIN}" -c "${CLONE_VERIFY_ARGS[@]}" "${CLONE_APK}"; then
+          echo "ERROR: Post-sign zipalign check (${CLONE_VERIFY_ARGS[*]}) failed for Clone APK!" >&2
+          exit 1
+        fi
+        echo "    Post-sign zipalign (${CLONE_VERIFY_ARGS[*]}): OK"
+
+        APK_PATH="${CLONE_APK}" python3 - <<'PY'
+        import os
+        import sys
+        import zipfile
+
+        apk_path = os.environ["APK_PATH"]
+        bad = []
+        with zipfile.ZipFile(apk_path, "r") as zf:
+            infos = zf.infolist()
+            arsc = next((i for i in infos if i.filename == "resources.arsc"), None)
+            if arsc is not None and arsc.compress_type != zipfile.ZIP_STORED:
+                bad.append(f"resources.arsc compress_type={arsc.compress_type} (expected 0 / Stored)")
+            for i in infos:
+                if i.filename.startswith("lib/") and i.filename.endswith(".so") and i.compress_type != zipfile.ZIP_STORED:
+                    bad.append(f"{i.filename} compress_type={i.compress_type} (expected 0 / Stored)")
+            print(f"    Stored check: resources.arsc={'Stored' if (arsc and arsc.compress_type == 0) else ('MISSING' if arsc is None else 'COMPRESSED')}, bad_entries={len(bad)}")
+        if bad:
+            for b in bad[:20]:
+                print(f"ERROR: {b}", file=sys.stderr)
+            sys.exit(1)
+        PY
+
+        echo "Checking META-INF signature entries inside ${CLONE_APK}..."
+        APK_PATH="${CLONE_APK}" python3 - <<'PY'
+        import os
+        import zipfile
+
+        with zipfile.ZipFile(os.environ["APK_PATH"], "r") as zf:
+            names = [i.filename for i in zf.infolist() if i.filename.startswith("META-INF/")]
+        sf_files = sorted(n for n in names if n.upper().endswith(".SF"))
+        sig_files = sorted(n for n in names if n.upper().endswith((".RSA", ".DSA", ".EC")))
+        mf_files = sorted(n for n in names if n.upper() == "META-INF/MANIFEST.MF")
+        print(f"    META-INF present: MANIFEST.MF={len(mf_files)}, .SF={sf_files or 'NONE'}, .RSA/.DSA/.EC={sig_files or 'NONE'}")
+        PY
+
+        echo "Verifying Clone APK signature (native minSdk check) with ${APKSIGNER}..."
+        CLONE_NATIVE_VERIFY_OUT="$("${APKSIGNER}" verify --verbose --print-certs "${CLONE_APK}" 2>&1)"
+        echo "${CLONE_NATIVE_VERIFY_OUT}"
+        if ! printf '%s\n' "${CLONE_NATIVE_VERIFY_OUT}" | grep -Fxq "Verifies"; then
+          echo "ERROR: Native apksigner verify did not report 'Verifies' for Clone APK." >&2
+          exit 1
+        fi
+        if ! printf '%s\n' "${CLONE_NATIVE_VERIFY_OUT}" | grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true"; then
+          echo "ERROR: Native apksigner verify did not confirm v3 scheme for Clone APK." >&2
+          exit 1
+        fi
+
+        echo "Verifying Clone APK signature schemes (--min-sdk-version 21, V1+V2+V3) with ${APKSIGNER}..."
+        CLONE_VERIFY_OUT="$("${APKSIGNER}" verify --min-sdk-version 21 --verbose --print-certs "${CLONE_APK}" 2>&1)"
+        echo "${CLONE_VERIFY_OUT}"
+        for scheme in \
+          "Verified using v1 scheme (JAR signing): true" \
+          "Verified using v2 scheme (APK Signature Scheme v2): true" \
+          "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+          if ! printf '%s\n' "${CLONE_VERIFY_OUT}" | grep -Fq "${scheme}"; then
+            echo "ERROR: Missing expected signature verification line for Clone APK (--min-sdk-version 21): '${scheme}'" >&2
+            exit 1
+          fi
+        done
+        VERIFY_OUT="${CLONE_VERIFY_OUT}" LABEL="Clone APK" EXPECTED_SHA256="bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3" python3 - <<'PY'
+        import os
+        import re
+        import sys
+
+        verify_out = os.environ["VERIFY_OUT"]
+        label = os.environ["LABEL"]
+        expected = os.environ["EXPECTED_SHA256"].replace(":", "").lower()
+
+        matches = re.findall(
+            r"^(?:Signer #\d+|V\d+(?:\.\d+)? Signer):?\s+certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)",
+            verify_out,
+            re.M,
+        )
+        digests = [m.replace(":", "").lower() for m in matches]
+        if not digests:
+            print(f"ERROR: Could not extract signer certificate SHA-256 digest from apksigner verify output for {label}.", file=sys.stderr)
+            sys.exit(1)
+
+        mismatched = [d for d in digests if d != expected]
+        if mismatched:
+            print(
+                f"ERROR: Signed {label} certificate SHA-256 mismatch! "
+                f"Expected '{expected}', got {mismatched}.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        print(f"Verified native V3 + multi-scheme V1/V2/V3 + pinned signer SHA-256 ({digests[0]}, {len(digests)} signer entry/entries) for {label}: OK")
+        PY
+
+        SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+        AAPT2_BIN="$(command -v aapt2 || find "${SDK_ROOT}/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        AAPT_BIN="$(command -v aapt || find "${SDK_ROOT}/build-tools" -name aapt -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+        APKANALYZER_BIN="$(command -v apkanalyzer || find "${SDK_ROOT}/cmdline-tools" -name apkanalyzer -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+
+        DETECTED_PKG=""
+        if [ -n "${AAPT2_BIN}" ] && [ -x "${AAPT2_BIN}" ]; then
+          BADGING="$("${AAPT2_BIN}" dump badging "${CLONE_APK}" 2>&1 || true)"
+          PKG_LINE="$(printf '%s\n' "${BADGING}" | grep -m1 "^package:" || true)"
+          echo "${PKG_LINE}"
+          ICON_LINES="$(printf '%s\n' "${BADGING}" | grep -E "^application-icon" || true)"
+          if [ -n "${ICON_LINES}" ]; then
+            printf '%s\n' "${ICON_LINES}"
+          else
+            echo "::warning::No application-icon entries found in Clone APK badging."
+          fi
+          DETECTED_PKG="$(printf '%s\n' "${PKG_LINE}" | sed -nE "s/^package:[[:space:]]+name='([^']+)'.*/\1/p" | head -n 1)"
+        elif [ -n "${AAPT_BIN}" ] && [ -x "${AAPT_BIN}" ]; then
+          BADGING="$("${AAPT_BIN}" dump badging "${CLONE_APK}" 2>&1 || true)"
+          PKG_LINE="$(printf '%s\n' "${BADGING}" | grep -m1 "^package:" || true)"
+          echo "${PKG_LINE}"
+          ICON_LINES="$(printf '%s\n' "${BADGING}" | grep -E "^application-icon" || true)"
+          if [ -n "${ICON_LINES}" ]; then
+            printf '%s\n' "${ICON_LINES}"
+          else
+            echo "::warning::No application-icon entries found in Clone APK badging."
+          fi
+          DETECTED_PKG="$(printf '%s\n' "${PKG_LINE}" | sed -nE "s/^package:[[:space:]]+name='([^']+)'.*/\1/p" | head -n 1)"
+        elif [ -n "${APKANALYZER_BIN}" ] && [ -x "${APKANALYZER_BIN}" ]; then
+          DETECTED_PKG="$("${APKANALYZER_BIN}" manifest application-id "${CLONE_APK}" 2>/dev/null | tr -d '\r\n' || true)"
+          echo "package: name='${DETECTED_PKG}'"
+        else
+          echo "ERROR: Neither aapt2, aapt, nor apkanalyzer is available to verify Clone APK package name." >&2
+          exit 1
+        fi
+
+        if [ "${DETECTED_PKG}" != "${CLONE_PACKAGE}" ]; then
+          echo "ERROR: Clone APK package name mismatch! Expected '${CLONE_PACKAGE}', got '${DETECTED_PKG:-<empty>}'." >&2
+          exit 1
+        fi
+        echo "Verified Clone APK package name: ${DETECTED_PKG}"
+
+        echo "Auditing decoded AndroidManifest.xml for package/authority/permission conflicts..."
+        XMLTREE_FILE="clone-manifest-xmltree.txt"
+        rm -f "${XMLTREE_FILE}"
+        if [ -n "${AAPT2_BIN}" ] && [ -x "${AAPT2_BIN}" ]; then
+          "${AAPT2_BIN}" dump xmltree "${CLONE_APK}" --file AndroidManifest.xml > "${XMLTREE_FILE}"
+        elif [ -n "${AAPT_BIN}" ] && [ -x "${AAPT_BIN}" ]; then
+          "${AAPT_BIN}" dump xmltree "${CLONE_APK}" AndroidManifest.xml > "${XMLTREE_FILE}"
+        else
+          echo "ERROR: Neither aapt2 nor aapt is available to dump AndroidManifest.xml xmltree." >&2
+          exit 1
+        fi
+
+        STOCK_APK=""
+        if [ -f "downloads/base.apk" ]; then
+          STOCK_APK="downloads/base.apk"
+        elif [ -n "${INPUT_APP:-}" ] && [[ "${INPUT_APP}" == *.apk ]] && [ -f "${INPUT_APP}" ]; then
+          STOCK_APK="${INPUT_APP}"
+        fi
+
+        STOCK_XMLTREE_FILE=""
+        if [ -n "${STOCK_APK}" ]; then
+          STOCK_XMLTREE_FILE="stock-manifest-xmltree.txt"
+          rm -f "${STOCK_XMLTREE_FILE}"
+          echo "Dumping stock manifest xmltree from: ${STOCK_APK}"
+          if [ -n "${AAPT2_BIN}" ] && [ -x "${AAPT2_BIN}" ]; then
+            "${AAPT2_BIN}" dump xmltree "${STOCK_APK}" --file AndroidManifest.xml > "${STOCK_XMLTREE_FILE}"
+          elif [ -n "${AAPT_BIN}" ] && [ -x "${AAPT_BIN}" ]; then
+            "${AAPT_BIN}" dump xmltree "${STOCK_APK}" AndroidManifest.xml > "${STOCK_XMLTREE_FILE}"
+          fi
+        else
+          echo "::warning::Stock base APK not found (checked downloads/base.apk and INPUT_APP); cannot diff pre-existing duplicate authorities."
+        fi
+
+        CLONE_PACKAGE="${CLONE_PACKAGE}" XMLTREE_FILE="${XMLTREE_FILE}" STOCK_XMLTREE_FILE="${STOCK_XMLTREE_FILE}" STOCK_APK="${STOCK_APK}" python3 - <<'PY'
+        from collections import defaultdict
+        import os
+        import re
+        import sys
+
+        clone_pkg = os.environ["CLONE_PACKAGE"]
+        xmltree_path = os.environ["XMLTREE_FILE"]
+        stock_xmltree_path = os.environ.get("STOCK_XMLTREE_FILE", "").strip()
+        stock_apk_label = os.environ.get("STOCK_APK", "").strip()
+        MAX_RAW_LINES = 60
+
+        elem_re = re.compile(r"^(\s*)E:\s+(\S+)")
+        attr_re = re.compile(r"^\s*A:\s+(?:http://schemas\.android\.com/apk/res/)?(android:)?([A-Za-z0-9_.-]+)(?:\([^)]*\))?=(.*)$")
+
+        def parse_attr_value(raw):
+            raw = raw.strip()
+            m = re.match(r'^"((?:\\.|[^"\\])*)"', raw)
+            if m:
+                return m.group(1), False
+            return raw, True
+
+        def parse_bool_enabled(raw, is_ref):
+            val = raw.strip().lower()
+            if val in ("false", "0", "0x0", "(type 0x12)0x0"):
+                return False, "false"
+            if val in ("true", "1", "0x1", "-1", "0xffffffff", "(type 0x12)0xffffffff", "(type 0x12)0x1"):
+                return True, "true"
+            if is_ref:
+                return True, f"{raw} (assumed true)"
+            return True, f"{raw} (assumed true)"
+
+        def is_system_perm(name):
+            return name.startswith("android.") or name.startswith("com.google.android.")
+
+        def is_clone_scoped(name):
+            return name == clone_pkg or name.startswith(clone_pkg + ".")
+
+        def parse_xmltree(path):
+            with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                lines = fh.readlines()
+
+            stack = []  # tuples of (indent, tag, provider_entry_or_None)
+            app_label = None
+            app_label_is_ref = False
+            shared_user_id = None
+            declared_perms = []
+            uses_stock_perms = []
+            app_providers = []
+            query_providers = []
+            other_providers = []
+            provider_seq = 0
+
+            for raw_line in lines:
+                line = raw_line.rstrip("\n")
+                em = elem_re.match(raw_line)
+                if em:
+                    indent = len(em.group(1))
+                    tag = em.group(2)
+                    while stack and stack[-1][0] >= indent:
+                        stack.pop()
+                    parent_tag = stack[-1][1] if stack else None
+                    obj = None
+                    if tag == "provider":
+                        provider_seq += 1
+                        obj = {
+                            "index": provider_seq,
+                            "parent": parent_tag,
+                            "name": "<unnamed>",
+                            "name_is_ref": False,
+                            "enabled": True,
+                            "enabled_raw": "true (default)",
+                            "authorities": None,
+                            "authorities_is_ref": False,
+                            "raw_lines": [line],
+                        }
+                        if parent_tag == "application":
+                            app_providers.append(obj)
+                        elif parent_tag == "queries":
+                            query_providers.append(obj)
+                        else:
+                            other_providers.append(obj)
+                    else:
+                        # Attach descendant element lines to an enclosing <application><provider>
+                        for _, ancestor_tag, ancestor_obj in reversed(stack):
+                            if ancestor_tag == "provider" and ancestor_obj is not None and ancestor_obj["parent"] == "application":
+                                ancestor_obj["raw_lines"].append(line)
+                                break
+                    stack.append((indent, tag, obj))
+                    continue
+
+                # Attach attribute/text lines to enclosing <application><provider> if inside one
+                if line.strip():
+                    for _, ancestor_tag, ancestor_obj in reversed(stack):
+                        if ancestor_tag == "provider" and ancestor_obj is not None and ancestor_obj["parent"] == "application":
+                            ancestor_obj["raw_lines"].append(line)
+                            break
+
+                am = attr_re.match(raw_line)
+                if not am or not stack:
+                    continue
+
+                _, tag, current_obj = stack[-1]
+                attr_name = am.group(2)
+                val, is_ref = parse_attr_value(am.group(3))
+
+                if tag == "manifest" and attr_name == "sharedUserId":
+                    shared_user_id = val
+                elif tag == "application" and attr_name == "label":
+                    app_label = val
+                    app_label_is_ref = is_ref
+                elif tag in ("permission", "permission-group", "permission-tree") and attr_name == "name":
+                    declared_perms.append((tag, val, is_ref))
+                elif tag in ("uses-permission", "uses-permission-sdk-23") and attr_name == "name":
+                    if "com.instagram.android" in val:
+                        uses_stock_perms.append((tag, val))
+                elif tag == "provider" and current_obj is not None:
+                    if attr_name == "authorities":
+                        current_obj["authorities"] = val
+                        current_obj["authorities_is_ref"] = is_ref
+                    elif attr_name == "name":
+                        current_obj["name"] = val
+                        current_obj["name_is_ref"] = is_ref
+                    elif attr_name == "enabled":
+                        enabled_bool, enabled_label = parse_bool_enabled(val, is_ref)
+                        current_obj["enabled"] = enabled_bool
+                        current_obj["enabled_raw"] = enabled_label
+
+            return {
+                "app_label": app_label,
+                "app_label_is_ref": app_label_is_ref,
+                "shared_user_id": shared_user_id,
+                "declared_perms": declared_perms,
+                "uses_stock_perms": uses_stock_perms,
+                "app_providers": app_providers,
+                "query_providers": query_providers,
+                "other_providers": other_providers,
+            }
+
+        def build_authority_name_map(app_providers):
+            mapping = defaultdict(set)
+            for p in app_providers:
+                raw = p["authorities"]
+                if raw is None or p["authorities_is_ref"] or raw.startswith("@"):
+                    continue
+                for token in (t.strip() for t in raw.split(";")):
+                    if not token or token.startswith("@"):
+                        continue
+                    mapping[token].add(p["name"])
+            return mapping
+
+        def print_raw_provider_block(entry):
+            raw_lines = entry["raw_lines"]
+            print(f"    --- Raw xmltree block for provider #{entry['index']} (name={entry['name']}, enabled={entry['enabled_raw']}) ---")
+            for ln in raw_lines[:MAX_RAW_LINES]:
+                print(f"    {ln}")
+            if len(raw_lines) > MAX_RAW_LINES:
+                print(f"    ... (truncated {len(raw_lines) - MAX_RAW_LINES} line(s))")
+
+        clone = parse_xmltree(xmltree_path)
+        stock_auth_to_names = None
+        if stock_xmltree_path and os.path.isfile(stock_xmltree_path):
+            stock = parse_xmltree(stock_xmltree_path)
+            stock_auth_to_names = build_authority_name_map(stock["app_providers"])
+            print(f"Loaded stock manifest provider authority map from {stock_apk_label} ({len(stock_auth_to_names)} literal authorities).")
+
+        app_label = clone["app_label"]
+        app_label_is_ref = clone["app_label_is_ref"]
+        shared_user_id = clone["shared_user_id"]
+        declared_perms = clone["declared_perms"]
+        uses_stock_perms = clone["uses_stock_perms"]
+        app_providers = clone["app_providers"]
+        query_providers = clone["query_providers"]
+        other_providers = clone["other_providers"]
+        errors = []
+        warnings = []
+
+        print("=== Clone Manifest Conflict Audit ===")
+        print(f"Application label: {app_label!r} (resource_ref={app_label_is_ref})")
+        if app_label == "PawGram Clone":
+            errors.append("Application label is still 'PawGram Clone' instead of 'PawGram'.")
+        elif not app_label_is_ref and app_label != "PawGram":
+            warnings.append(f"Application label is {app_label!r} (expected 'PawGram').")
+
+        if shared_user_id:
+            print(f"Manifest sharedUserId: {shared_user_id!r}")
+            if shared_user_id == "com.instagram.android":
+                errors.append("Manifest sharedUserId is still 'com.instagram.android'.")
+
+        print(f"Declared permissions / groups / trees ({len(declared_perms)}):")
+        for tag, name, is_ref in declared_perms:
+            print(f"  - <{tag}> {name}")
+            if is_ref:
+                errors.append(f"Declared <{tag}> uses unverified resource reference: {name}")
+            elif not is_system_perm(name) and not is_clone_scoped(name):
+                errors.append(f"Declared <{tag}> does not start with {clone_pkg}: {name}")
+
+        app_auth_entries = [p for p in app_providers if p["authorities"] is not None]
+        auth_occurrences = defaultdict(list)
+
+        print(f"Application provider authorities entries ({len(app_auth_entries)}):")
+        for p in app_auth_entries:
+            raw = p["authorities"]
+            is_ref = p["authorities_is_ref"]
+            pname = p["name"]
+            penabled = p["enabled_raw"]
+            meta = f"(name={pname}, enabled={penabled})"
+            if is_ref or raw.startswith("@"):
+                print(f"  - [RESOURCE REF] {raw} {meta}")
+                warnings.append(f"Application provider authority uses resource reference (manual check recommended): {raw} {meta}")
+                continue
+            for token in (t.strip() for t in raw.split(";")):
+                if not token:
+                    continue
+                if token.startswith("@"):
+                    print(f"  - [RESOURCE REF] {token} {meta}")
+                    warnings.append(f"Application provider authority token uses resource reference (manual check recommended): {token} {meta}")
+                    continue
+                auth_occurrences[token].append(p)
+                if not is_clone_scoped(token):
+                    print(f"  - [CONFLICT] {token} {meta}")
+                    errors.append(f"Application provider authority does not start with {clone_pkg}: {token} {meta}")
+                else:
+                    print(f"  - [OK] {token} {meta}")
+
+        # Map exact stock shared-provider sets -> list of stock authorities sharing them
+        stock_set_to_auths = defaultdict(list)
+        if stock_auth_to_names is not None:
+            for stock_auth, stock_names in stock_auth_to_names.items():
+                if len(stock_names) > 1:
+                    stock_set_to_auths[frozenset(stock_names)].append(stock_auth)
+
+        dup_tokens = {tok: entries for tok, entries in auth_occurrences.items() if len(entries) > 1}
+        if dup_tokens:
+            print(f"Duplicate <application> provider authorities ({len(dup_tokens)}):")
+            for tok, entries in sorted(dup_tokens.items()):
+                details = "; ".join(
+                    f"name={e['name']}, enabled={e['enabled_raw']}" for e in entries
+                )
+                clone_name_set = frozenset(e["name"] for e in entries)
+                distinct_enabled = {
+                    e["name"] if e["name"] != "<unnamed>" else f"<unnamed#{e['index']}>"
+                    for e in entries if e["enabled"]
+                }
+                matching_stock_auths = stock_set_to_auths.get(clone_name_set, [])
+
+                if len(distinct_enabled) <= 1:
+                    print(f"  - [DUPLICATE-WARN] {tok} -> {details}")
+                    warnings.append(
+                        f"Duplicate <application> provider authority '{tok}' (not multiple distinct enabled providers): {details}"
+                    )
+                elif matching_stock_auths and "<unnamed>" not in clone_name_set:
+                    stock_list = ", ".join(sorted(matching_stock_auths))
+                    print(f"  - [PRE-EXISTING-DUPLICATE] {tok} -> {details} (also shared in stock base APK under: {stock_list})")
+                    print(f"::warning title=Pre-existing duplicate provider authority::{tok} shares {sorted(clone_name_set)} as in stock APK ({stock_list})")
+                    warnings.append(
+                        f"Pre-existing duplicate <application> provider authority '{tok}' matches stock APK authority ({stock_list}): {details}"
+                    )
+                else:
+                    reason = (
+                        "stock base APK unavailable for diff"
+                        if stock_auth_to_names is None
+                        else "not shared by this exact provider set in stock base APK"
+                    )
+                    print(f"  - [DUPLICATE-CONFLICT] {tok} -> {details} ({reason})")
+                    errors.append(
+                        f"Duplicate enabled <application> provider authority '{tok}' across distinct providers ({reason}): {details}"
+                    )
+
+                for entry in entries:
+                    print_raw_provider_block(entry)
+
+        query_auth_entries = [p for p in query_providers if p["authorities"] is not None]
+        print(f"Queries provider entries ({len(query_auth_entries)}, informational, not install conflicts):")
+        for p in query_auth_entries:
+            print(f"  - [QUERY] {p['authorities']} (name={p['name']})")
+
+        other_auth_entries = [p for p in other_providers if p["authorities"] is not None]
+        if other_auth_entries:
+            print(f"Other <provider> entries outside <application>/<queries> ({len(other_auth_entries)}):")
+            for p in other_auth_entries:
+                msg = f"Unexpected <provider> parent=<{p['parent']}>: {p['authorities']} (name={p['name']})"
+                print(f"  - [OTHER-PROVIDER] {msg}")
+                warnings.append(msg)
+
+        if uses_stock_perms:
+            print(f"WARNING: <uses-permission> entries still referencing com.instagram.android ({len(uses_stock_perms)}):")
+            for tag, name in uses_stock_perms:
+                print(f"  - <{tag}> {name}")
+
+        if warnings:
+            print(f"Warnings ({len(warnings)}):")
+            for w in warnings:
+                print(f"  - WARNING: {w}")
+
+        print("=====================================")
+        if errors:
+            print("ERROR: Clone manifest conflict audit failed:", file=sys.stderr)
+            for err in errors:
+                print(f"  - {err}", file=sys.stderr)
+            sys.exit(1)
+        print("Clone manifest conflict audit passed.")
+        PY
+
+        echo "Verified Clone APK: ${CLONE_APK} ($(stat -c%s "${CLONE_APK}") bytes)"
+        echo "clone_apk=${CLONE_APK}" >> "${GITHUB_OUTPUT}"
+    - name: Prepare release artifacts, checksums, and release notes
+      id: release_files
+      env:
+        UNCLONE_APK: ${{ steps.unclone.outputs.out_apk }}
+        CLONE_APK: ${{ steps.clone.outputs.clone_apk }}
+        BUILD_CLONE: ${{ inputs.build_clone }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+        SOURCE_VERSION: ${{ steps.source.outputs.source_version }}
+        ABI: ${{ steps.source.outputs.abi }}
+        DPI: ${{ steps.source.outputs.dpi }}
+        ENABLE_PATCHES: ${{ inputs.enable_patches }}
+        EXCLUDE_PATCHES: ${{ inputs.exclude_patches }}
+      run: |
+        set -euo pipefail
+        rm -f SHA256SUMS.txt release-notes.md
+
+        APKS=("${UNCLONE_APK}")
+        if [ "${BUILD_CLONE}" = "true" ] && [ -n "${CLONE_APK}" ] && [ -f "${CLONE_APK}" ]; then
+          APKS+=("${CLONE_APK}")
+        fi
+
+        sha256sum "${APKS[@]}" > SHA256SUMS.txt
+        echo "=== SHA256SUMS.txt ==="
+        cat SHA256SUMS.txt
+        echo "======================"
+
+        UNCLONE_APK="${UNCLONE_APK}" \
+        CLONE_APK="${CLONE_APK}" \
+        BUILD_CLONE="${BUILD_CLONE}" \
+        RELEASE_TAG="${RELEASE_TAG}" \
+        SOURCE_VERSION="${SOURCE_VERSION}" \
+        ABI="${ABI}" \
+        DPI="${DPI}" \
+        ENABLE_PATCHES="${ENABLE_PATCHES}" \
+        EXCLUDE_PATCHES="${EXCLUDE_PATCHES}" \
+        python3 - <<'PY'
+        import hashlib
+        import json
+        import os
+
+        def sha256_of(path):
+            h = hashlib.sha256()
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    h.update(chunk)
+            return h.hexdigest()
+
+        def fmt_size(path):
+            size = os.path.getsize(path)
+            return f"{size / (1024 * 1024):.1f} MB"
+
+        def extract_applied_names(report_path):
+            if not os.path.isfile(report_path):
+                return []
+            try:
+                with open(report_path, "r", encoding="utf-8") as fh:
+                    data = json.load(fh)
+            except Exception:
+                return []
+
+            applied = []
+            seen = set()
+
+            def add(name):
+                n = str(name).strip()
+                if n and n.lower() not in seen:
+                    seen.add(n.lower())
+                    applied.append(n)
+
+            def classify(raw):
+                s = str(raw).strip().lower()
+                if any(t in s for t in ("fail", "error", "skip", "exclud", "disabl", "incompat", "not_applied", "not applied", "unapplied")):
+                    return None
+                if any(t in s for t in ("appl", "success", "succeed", "ok", "pass", "done", "complet")):
+                    return "applied"
+                return None
+
+            def walk(node, bucket=None):
+                if isinstance(node, list):
+                    for item in node:
+                        if isinstance(item, str) and bucket == "applied":
+                            add(item)
+                        else:
+                            walk(item, bucket)
+                    return
+                if not isinstance(node, dict):
+                    return
+                lk = {str(k).lower(): v for k, v in node.items()}
+                name = next((node.get(k) for k in ("name", "patchName", "patch", "title", "id") if isinstance(node.get(k), str) and node.get(k).strip()), "")
+                status = None
+                for sk in ("status", "result", "state", "outcome"):
+                    if sk in lk and isinstance(lk[sk], (str, bool)):
+                        status = classify(lk[sk]) or status
+                if status is None:
+                    if lk.get("applied") is True or lk.get("success") is True or lk.get("succeeded") is True:
+                        status = "applied"
+                    elif bucket == "applied" and not any(k in lk for k in ("failed", "skipped", "excluded", "disabled")):
+                        status = "applied"
+                if name and status == "applied":
+                    add(name)
+                for k, v in node.items():
+                    kl = str(k).lower()
+                    if isinstance(v, (list, dict)):
+                        next_bucket = "applied" if kl in ("applied", "appliedpatches", "applied_patches", "succeeded", "success") else ("other" if kl in ("failed", "failedpatches", "failed_patches", "errors", "skipped", "skippedpatches", "skipped_patches", "disabled", "disabledpatches", "excluded", "excludedpatches") else bucket)
+                        walk(v, next_bucket)
+
+            walk(data)
+            return applied
+
+        tag = os.environ["RELEASE_TAG"]
+        src = os.environ["SOURCE_VERSION"]
+        abi = os.environ["ABI"]
+        dpi = os.environ["DPI"]
+        enabled = os.environ.get("ENABLE_PATCHES", "").strip() or "none"
+        excluded = os.environ.get("EXCLUDE_PATCHES", "").strip() or "none"
+        unclone = os.environ["UNCLONE_APK"]
+        clone = os.environ.get("CLONE_APK", "").strip()
+        build_clone = os.environ.get("BUILD_CLONE", "false").lower() == "true"
+
+        unclone_applied = extract_applied_names("patch-unclone.json")
+        clone_applied = extract_applied_names("patch-clone.json")
+
+        rows = [
+            f"| `{unclone}` | Unclone (`com.instagram.android`) | {fmt_size(unclone)} | `{sha256_of(unclone)}` |"
+        ]
+        if build_clone and clone and os.path.isfile(clone):
+            rows.append(
+                f"| `{clone}` | Clone (`paw.instagram.android`) | {fmt_size(clone)} | `{sha256_of(clone)}` |"
+            )
+
+        lines = [
+            f"### PawGram X `{tag}`",
+            "",
+            f"- **Base Instagram Alpha:** `{src}` (`instafel/source-apks`)",
+            f"- **Detected ABI / DPI:** `{abi}` / `{dpi}`",
+            f"- **Explicitly enabled patches:** `{enabled}`",
+            f"- **Excluded patches:** `{excluded}`",
+            f"- **Applied patch count (Unclone):** `{len(unclone_applied)}`",
+        ]
+        if unclone_applied:
+            lines.append(f"- **Applied patches:** {', '.join(f'`{p}`' for p in unclone_applied)}")
+        if build_clone and clone and os.path.isfile(clone) and clone_applied:
+            lines.append(f"- **Clone patch applied:** {', '.join(f'`{p}`' for p in clone_applied)}")
+
+        lines += [
+            "",
+            "#### Downloads & SHA-256 Checksums",
+            "",
+            "| File | Package | Size | SHA-256 |",
+            "| --- | --- | --- | --- |",
+            *rows,
+            "",
+            "A machine-readable `SHA256SUMS.txt` file is attached to this release.",
+            "",
+            "#### Credits",
+            "Based on [Instafel](https://github.com/mamiiblt/instafel) (MIT License).",
+            "",
+        ]
+
+        with open("release-notes.md", "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        PY
+
+        {
+          echo "files<<EOF"
+          for apk in "${APKS[@]}"; do
+            echo "${apk}"
+          done
+          echo "SHA256SUMS.txt"
+          echo "EOF"
+        } >> "${GITHUB_OUTPUT}"
+    - name: Publish signed APKs to GitHub Releases
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ inputs.release_tag }}
+        name: PawGram X ${{ inputs.release_tag }}
+        files: ${{ steps.release_files.outputs.files }}
+        overwrite_files: !!bool 'true'
+        body_path: patchset/release-notes.md
+    defaults:
+      run:
+        working-directory: patchset
