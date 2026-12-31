@@ -1375,7 +1375,7 @@ const wikiCategories = {
 
           <div class="wiki-callout info">
             <div class="wiki-callout-icon">${faIcon("fa-solid fa-folder-open")}</div>
-            <p><strong>Supported File Managers:</strong> Use Android's built-in <strong>Files</strong> app, <strong>MT Manager</strong>, or <strong>Material Files</strong> and pick the PawGram / Instagram storage provider from the sidebar.</p>
+            <p><strong>Supported File Managers:</strong> Use Android's built-in <strong>Files</strong> app or <strong>Material Files</strong> and pick the PawGram / Instagram storage provider from the sidebar.</p>
           </div>
 
           <h2>Primary Use Cases</h2>
@@ -1603,7 +1603,7 @@ const wikiCategories = {
           <p>Save your desired config JSON file to your device (typically inside <em>Downloads</em>).</p>
 
           <h3>2. Open Document Provider</h3>
-          <p>Open Android's built-in <strong>Files</strong> app (or <strong>MT Manager</strong> / <strong>Material Files</strong>) and select the <strong>PawGram / Instagram</strong> storage provider in the sidebar.</p>
+          <p>Open Android's built-in <strong>Files</strong> app (or <strong>Material Files</strong>) and select the <strong>PawGram / Instagram</strong> storage provider in the sidebar.</p>
 
           <h3>3. Navigate to the MobileConfig Folder</h3>
           <div class="wiki-code-block">data &rarr; files &rarr; mobileconfig</div>

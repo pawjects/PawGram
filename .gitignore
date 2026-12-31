@@ -20,3 +20,27 @@ build/
 *.apk
 *.apks
 *.aab
+
+# Patchset build, cache, and temporary CI artifacts
+patchset/.gradle/
+patchset/.kotlin/
+patchset/build/
+patchset/**/build/
+patchset/local.properties
+patchset/morphe-signing.key
+patchset/inputs/
+patchset/out/
+patchset/snapshots/
+patchset/metadata/
+patchset/morphe-data/
+patchset/morphe-tmp*/
+patchset/*.apk
+patchset/*.idsig
+patchset/*.log
+patchset/build-*.json
+patchset/release-notes.md
+patchset/extensions/extension/src/main/assets/mc_overrides.json
+!patchset/pawgram-default.keystore
+!patchset/config/mc_overrides.json
+!patchset/gradle/wrapper/gradle-wrapper.jar
+

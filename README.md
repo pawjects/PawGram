@@ -5,7 +5,7 @@
 <h1 align="center">PawGram</h1>
 
 <p align="center">
-  Modified Instagram client for Android with CI and full-featured release tracks.
+  Modified Instagram client for Android — patchset, website, and automated APK builds in one repository.
 </p>
 
 ## Previews
@@ -15,48 +15,47 @@
   <img src="./assets/branding/preview2.png" alt="PawGram Developer Options" width="270" />
 </p>
 
-## Release Tracks
+## Unified Repository
 
-### PawGram CI (Unclone)
-Frequent automated builds (`arm64-v8a` and `armabi-v7a`) synced to [GitHub Releases](https://github.com/pawjects/PawGram/releases) and [pawgram-meow.vercel.app](https://pawgram-meow.vercel.app):
+Everything for PawGram lives here:
 
-- Developer Options unlocked (long-press the **Home** tab)
-- Latest Metaconfig flags
-- Document Provider injected (unlocked `data/files/mobileconfig/` folder for `mc_overrides.json` import/export)
+- **`patchset/`** — Android patch source, runtime extensions, and MobileConfig overrides (`config/mc_overrides.json`).
+- **`website/`** — Static website hosted at [pawgram-meow.vercel.app](https://pawgram-meow.vercel.app) and deployed via `.github/workflows/static.yml`.
+- **`.github/workflows/build-pawgram-ci.yml`** — Automated build and GitHub Release pipeline.
 
-> Note: iOS emojis and Clone builds are temporarily disabled in CI builds until the patcher pipeline stabilizes. Uninstall stock Instagram before installing Unclone builds (`com.instagram.android`).
+## Included Patches
 
-### PawGram X
-Full-featured builds:
+Defined under `patchset/patches/src/main/kotlin/`:
 
-- Ad removal (feed, stories, reels)
-- Ghost Mode (stories, DMs, typing status)
-- Material icons and native iOS emojis
-- Clone (`paw.instagram.android`) and Unclone variants
+- **Add PawGram menu** — Long-press the home feed for quick actions and PawGram Settings (`default`).
+- **Unlock developer options** — Writes the bundled MobileConfig overrides and unlocks the employee options gate (`default`).
+- **Remove ads** — Stops the ad pod flow (`default`).
+- **Remove snooze warning** — Disables the alpha build expiration dialog (`default`).
+- **AMOLED theme** — Forces dark theme surfaces to pure black (`default`).
+- **Change channel name** — Replaces the release channel label (`NONE`, `ALPHA`, `BETA`, `PROD`) in developer options (`optional`).
+- **Clone app** — Installs alongside stock Instagram under `paw.instagram.android` (`optional`).
+
+## Building & Releasing
+
+1. Open the **Actions** tab and run **`Build & Release PawGram CI`** manually.
+2. Provide direct download URL(s) for the base Instagram APK (`arm64-v8a` and/or `armeabi-v7a`).
+3. Choose the release tag/title, build mode (`menu_only`, `full_safe`, or `full_strict`), and optionally enable **Clone** (`paw.instagram.android`) or draft publishing.
+
+Builds are signed automatically using the repository-tracked `patchset/pawgram-default.keystore` and published to [GitHub Releases](https://github.com/pawjects/PawGram/releases) using GitHub's built-in `GITHUB_TOKEN`. No custom GitHub Secrets or Variables are required.
+
+To build the patch bundle locally from `patchset/` with JDK 21:
+
+```bash
+python3 scripts/validate_config.py
+./gradlew :patches:build
+```
 
 ## Configs (`mc_overrides.json`)
 
-1. Open the Android **Files** app (or MT Manager / Material Files) and select the injected **Instagram / PawGram** storage provider.
+1. Open Android's built-in **Files** app (or **Material Files**) and select the injected **PawGram / Instagram** storage provider.
 2. Navigate to `data/files/mobileconfig/`.
 3. Replace any existing `mc_overrides.json` with your preset (or copy it out to back up).
-4. Force Stop the app from Android App Info and reopen it.
-
-## Repository Layout
-
-```text
-.
-├── .github/workflows/   # Telegram topic -> GitHub Releases sync & Pages deploy
-├── website/             # Static site (pawgram-meow.vercel.app)
-├── src/
-│   ├── patcher/         # Reference patch implementations
-│   ├── updater-dialog/  # In-app update dialog
-│   └── x/               # PawGram X patches
-├── assets/              # App icon, branding, and Android patch resources
-├── updater/             # Legacy in-app updater JSON manifests
-├── keystore/            # Test signing keystore
-├── server.js            # Local static server for website/
-└── package.json
-```
+4. Force stop the app from Android App Info and reopen it.
 
 ## Links
 
@@ -67,7 +66,7 @@ Full-featured builds:
 
 ## Credits
 
-Patcher and patch-sets credited to [Instafel](https://github.com/mamiiblt/instafel).
+Based on [Instafel](https://github.com/mamiiblt/instafel) by mamiiblt (MIT License).
 
 ## License
 
