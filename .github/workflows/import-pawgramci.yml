@@ -19,10 +19,10 @@ on:
         required: true
         default: "patchset"
       include_keystore:
-        description: "Include signing keystore files (leave false for public repos)"
+        description: "Include pawgram-default.keystore so builds run without custom GitHub Secrets"
         type: boolean
         required: false
-        default: false
+        default: true
       dry_run:
         description: "Log the full file and conflict plan without modifying files or opening a PR"
         type: boolean
@@ -53,6 +53,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Record upstream commit SHA
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git -C _upstream_ci rev-parse HEAD)"
+          echo "Upstream commit SHA: ${sha}"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
       - name: Ensure Python YAML parser is available
         shell: bash
         run: |
@@ -64,6 +73,7 @@ jobs:
         env:
           SOURCE_REPO: ${{ inputs.source_repo }}
           SOURCE_REF: ${{ inputs.source_ref || 'main' }}
+          UPSTREAM_SHA: ${{ steps.upstream.outputs.sha }}
           TARGET_DIR: ${{ inputs.target_dir }}
           INCLUDE_KEYSTORE: ${{ inputs.include_keystore }}
           DRY_RUN: ${{ inputs.dry_run }}
@@ -82,8 +92,9 @@ jobs:
 
           source_repo = os.environ["SOURCE_REPO"].strip()
           source_ref = os.environ["SOURCE_REF"].strip() or "main"
+          upstream_sha = os.environ["UPSTREAM_SHA"].strip()
           raw_target = os.environ["TARGET_DIR"].strip()
-          include_keystore = os.environ.get("INCLUDE_KEYSTORE", "false").lower() == "true"
+          include_keystore = os.environ.get("INCLUDE_KEYSTORE", "true").lower() == "true"
           dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
           inventory_path = Path(os.environ["INVENTORY_PATH"])
 
@@ -130,10 +141,11 @@ jobs:
                       "Choose an empty or new subdirectory to avoid clobbering existing files."
                   )
 
-          upstream_sha = subprocess.check_output(
-              ["git", "-C", str(upstream_root), "rev-parse", "HEAD"],
-              text=True,
-          ).strip()
+          if not upstream_sha:
+              upstream_sha = subprocess.check_output(
+                  ["git", "-C", str(upstream_root), "rev-parse", "HEAD"],
+                  text=True,
+              ).strip()
 
           EXCLUDED_DIR_EXACT = {
               ".git",
@@ -177,6 +189,7 @@ jobs:
 
           copied_files = []
           copied_top_level = set()
+          copied_keystores = []
           excluded_entries = []
           skipped_symlinks = []
           total_bytes = 0
@@ -210,6 +223,8 @@ jobs:
                   total_bytes += size
                   copied_files.append(rel_f)
                   copied_top_level.add(rel_f.split("/", 1)[0])
+                  if any(fnmatch.fnmatch(f, pat) for pat in KEYSTORE_FILE_GLOBS):
+                      copied_keystores.append(rel_f)
 
                   if not dry_run:
                       dst_file = target_root / rel_f
@@ -247,6 +262,10 @@ jobs:
               if (upstream_root / item).is_file()
           )
 
+          default_ks_copied = any(
+              Path(p).name == "pawgram-default.keystore" for p in copied_keystores
+          )
+
           inventory = {
               "source_repo": source_repo,
               "source_ref": source_ref,
@@ -258,6 +277,8 @@ jobs:
               "total_bytes": total_bytes,
               "top_level_dirs": top_level_dirs,
               "top_level_files": top_level_files,
+              "copied_keystores": copied_keystores,
+              "default_keystore_copied": default_ks_copied,
               "excluded_entries": excluded_entries,
               "skipped_symlinks": skipped_symlinks,
               "mc_overrides_check": mc_check,
@@ -269,6 +290,9 @@ jobs:
           print(f"Target directory: {normalized_target}/")
           print(f"Mode: {'DRY RUN' if dry_run else 'COPY'}")
           print(f"Copied files: {len(copied_files)} ({total_bytes / 1024:.1f} KiB)")
+          print(f"pawgram-default.keystore copied: {default_ks_copied}")
+          if copied_keystores:
+              print(f"Copied keystore files: {', '.join(copied_keystores)}")
           print(f"Top-level directories: {', '.join(top_level_dirs) if top_level_dirs else '(none)'}")
           print(f"Top-level files: {', '.join(top_level_files) if top_level_files else '(none)'}")
           print(f"Excluded entries ({len(excluded_entries)}):")
@@ -281,12 +305,10 @@ jobs:
           print(f"mc_overrides.json byte-for-byte check: {mc_check}")
           PY
 
-      - name: Migrate patchset workflows and prepare PR body
+      - name: Migrate patchset workflows and prepare summary
         shell: bash
         env:
           SOURCE_REPO: ${{ inputs.source_repo }}
-          TARGET_DIR: ${{ inputs.target_dir }}
-          INCLUDE_KEYSTORE: ${{ inputs.include_keystore }}
           DRY_RUN: ${{ inputs.dry_run }}
           INVENTORY_PATH: ${{ runner.temp }}/import-inventory.json
           PR_BODY_PATH: ${{ runner.temp }}/pr-body.md
@@ -303,10 +325,14 @@ jobs:
           from pathlib import Path
           import yaml
 
+          EXPR_OPEN = "$" + "{" + "{"
+          EXPR_CLOSE = "}" + "}"
+          GH_REPO_EXPR = EXPR_OPEN + " github.repository " + EXPR_CLOSE
+
           class GhaSafeLoader(yaml.SafeLoader):
               pass
 
-          # Prevent YAML 1.1 from turning the top-level "on" trigger key into boolean True.
+          # Keep YAML 1.1 from converting unquoted top-level "on:" into boolean True.
           for ch, resolvers in list(GhaSafeLoader.yaml_implicit_resolvers.items()):
               GhaSafeLoader.yaml_implicit_resolvers[ch] = [
                   (tag, regexp) for tag, regexp in resolvers
@@ -332,9 +358,9 @@ jobs:
           target_dir = inventory["target_dir"]
           source_repo = inventory["source_repo"]
           repo_full = os.environ["REPO_FULL"].strip()
-          include_keystore = os.environ.get("INCLUDE_KEYSTORE", "false").lower() == "true"
           dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
           pr_body_path = Path(os.environ["PR_BODY_PATH"])
+          step_summary_env = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
 
           repo_root = Path.cwd().resolve()
           upstream_root = repo_root / "_upstream_ci"
@@ -346,31 +372,41 @@ jobs:
               print(f"::error::{msg}", file=sys.stderr)
               sys.exit(1)
 
-          SKIPPED_WF_SUBSTRINGS = (
+          SKIPPED_WF_PREFIXES = (
               "fetch-source-apks",
               "patch-instaalpha",
           )
 
           def should_skip_workflow(filename: str) -> bool:
               stem = Path(filename).stem.lower()
-              return any(tok in stem for tok in SKIPPED_WF_SUBSTRINGS)
+              return any(stem.startswith(prefix) or prefix in stem for prefix in SKIPPED_WF_PREFIXES)
+
+          def normalize_top_level_on_key(data: dict) -> dict:
+              out = {}
+              for k, v in data.items():
+                  key = "on" if k is True else k
+                  out[key] = v
+              return out
 
           def prefix_workspace_path(raw_path: str) -> str:
               stripped = raw_path.strip()
               if not stripped or stripped.startswith("#"):
                   return raw_path
+              if EXPR_OPEN in stripped or EXPR_CLOSE in stripped:
+                  return raw_path
               negated = False
               if stripped.startswith("!"):
                   negated = True
                   stripped = stripped[1:].lstrip()
+                  if not stripped or stripped.startswith("*"):
+                      return raw_path
               if (
                   stripped.startswith("/")
-                  or stripped.startswith("~/")
+                  or stripped.startswith("~")
                   or stripped.startswith("$")
                   or stripped.startswith("./" + target_dir + "/")
                   or stripped.startswith(target_dir + "/")
                   or stripped == target_dir
-                  or stripped.startswith("${{")
               ):
                   return raw_path
               clean = stripped[2:] if stripped.startswith("./") else stripped
@@ -381,7 +417,8 @@ jobs:
               if isinstance(value, str):
                   if "\n" in value:
                       lines = [prefix_workspace_path(line) for line in value.splitlines()]
-                      return "\n".join(lines) + ("\n" if value.endswith("\n") else "")
+                      joined = "\n".join(lines)
+                      return joined + ("\n" if value.endswith("\n") else "")
                   return prefix_workspace_path(value)
               return value
 
@@ -391,12 +428,12 @@ jobs:
                   if source_repo and source_repo != repo_full:
                       updated = re.sub(
                           rf"(https://api\.github\.com/repos/){re.escape(source_repo)}\b",
-                          r"\1${{ github.repository }}",
+                          lambda m: m.group(1) + GH_REPO_EXPR,
                           updated,
                           flags=re.IGNORECASE,
                       )
                       if updated.strip().lower() == source_repo.lower():
-                          updated = "${{ github.repository }}"
+                          updated = GH_REPO_EXPR
                   return updated
               if isinstance(obj, list):
                   return [update_repo_references(item) for item in obj]
@@ -404,67 +441,11 @@ jobs:
                   return {k: update_repo_references(v) for k, v in obj.items()}
               return obj
 
-          KEYSTORE_PASS_LITERAL = "pawgram123"
-          KEY_CONTEXT_RE = re.compile(r"(key[-_]?pass|--ks-key-pass|-keypass|KEY_PASS)", re.IGNORECASE)
-          ALIAS_CONTEXT_KEYS = {"KEY_ALIAS", "key_alias", "key-alias"}
-          STORE_PASS_KEYS = {"KEYSTORE_PASSWORD", "KEYSTORE_PASS", "STORE_PASSWORD", "store_password", "store-password"}
-          KEY_PASS_KEYS = {"KEY_PASSWORD", "KEY_PASS", "key_password", "key-password"}
-
-          def scrub_keystore_secrets_in_script(script: str):
-              used_store = False
-              used_key = False
-              new_lines = []
-              for line in script.splitlines():
-                  if KEYSTORE_PASS_LITERAL in line:
-                      if KEY_CONTEXT_RE.search(line):
-                          line = line.replace(KEYSTORE_PASS_LITERAL, "${KEY_PASSWORD}")
-                          used_key = True
-                      else:
-                          line = line.replace(KEYSTORE_PASS_LITERAL, "${KEYSTORE_PASSWORD}")
-                          used_store = True
-                  new_lines.append(line)
-              out = "\n".join(new_lines)
-              if script.endswith("\n"):
-                  out += "\n"
-              return out, used_store, used_key
-
-          def scrub_env_dict(env_dict):
-              changed = False
-              if not isinstance(env_dict, dict):
-                  return changed
-              for k, v in list(env_dict.items()):
-                  if not isinstance(v, str):
-                      continue
-                  if v.startswith("${{") and "secrets." in v:
-                      continue
-                  if k in STORE_PASS_KEYS and (KEYSTORE_PASS_LITERAL in v or v.strip() != ""):
-                      if KEYSTORE_PASS_LITERAL in v:
-                          env_dict[k] = "${{ secrets.KEYSTORE_PASSWORD }}"
-                          changed = True
-                  elif k in KEY_PASS_KEYS and (KEYSTORE_PASS_LITERAL in v or v.strip() != ""):
-                      if KEYSTORE_PASS_LITERAL in v:
-                          env_dict[k] = "${{ secrets.KEY_PASSWORD }}"
-                          changed = True
-                  elif k in ALIAS_CONTEXT_KEYS and v.strip() and not v.startswith("${{"):
-                      env_dict[k] = "${{ secrets.KEY_ALIAS }}"
-                      changed = True
-                  elif KEYSTORE_PASS_LITERAL in v:
-                      env_dict[k] = v.replace(KEYSTORE_PASS_LITERAL, "${{ secrets.KEYSTORE_PASSWORD }}")
-                      changed = True
-              return changed
-
-          def step_needs_keystore_decode(job: dict) -> bool:
-              blob = json.dumps(job)
-              if "KEYSTORE_BASE64" in blob:
-                  return False
-              return any(
-                  tok in blob
-                  for tok in (".keystore", "apksigner", "jarsigner", "keytool")
-              )
-
           def patch_workflow(wf_data: dict):
               notes = []
-              # Guard push triggers so website/README edits never kick off patchset builds
+              wf_data = normalize_top_level_on_key(wf_data)
+
+              # Scope any push trigger to target_dir so website or README edits never trigger patchset builds.
               on_cfg = wf_data.get("on")
               if isinstance(on_cfg, dict) and "push" in on_cfg:
                   push_cfg = on_cfg["push"]
@@ -480,14 +461,11 @@ jobs:
                   wf_data["on"] = new_on
                   notes.append(f"Scoped `push` trigger to `paths: ['{target_dir}/**']`")
               elif on_cfg == "push":
-                  wf_data["on"] = {"push": {"paths": [f"{target_dir}/**"]}}
+                  push_entry = {"paths": [f"{target_dir}/**"]}
+                  wf_data["on"] = {"push": push_entry}
                   notes.append(f"Scoped `push` trigger to `paths: ['{target_dir}/**']`")
 
               wf_data = update_repo_references(wf_data)
-
-              if not include_keystore and isinstance(wf_data.get("env"), dict):
-                  if scrub_env_dict(wf_data["env"]):
-                      notes.append("Replaced hardcoded keystore credentials in workflow `env` with GitHub Secrets")
 
               jobs = wf_data.get("jobs")
               if isinstance(jobs, dict):
@@ -503,77 +481,40 @@ jobs:
                       if not isinstance(run_defaults, dict):
                           run_defaults = {}
                           defaults["run"] = run_defaults
-                      run_defaults["working-directory"] = target_dir
 
-                      if not include_keystore and isinstance(job.get("env"), dict):
-                          if scrub_env_dict(job["env"]):
-                              notes.append(f"Replaced hardcoded keystore credentials in job `{job_id}` `env` with GitHub Secrets")
+                      existing_wd = run_defaults.get("working-directory")
+                      if isinstance(existing_wd, str) and existing_wd.strip():
+                          run_defaults["working-directory"] = prefix_workspace_path(existing_wd)
+                          notes.append(
+                              f"Prefixed job `{job_id}` `working-directory` to `{run_defaults['working-directory']}`"
+                          )
+                      else:
+                          run_defaults["working-directory"] = target_dir
 
                       steps = job.get("steps")
                       if isinstance(steps, list):
-                          job_scrubbed = False
                           for step in steps:
                               if not isinstance(step, dict):
                                   continue
                               uses = str(step.get("uses", "")).lower()
                               step_with = step.get("with")
-
-                              if isinstance(step_with, dict):
-                                  if "softprops/action-gh-release" in uses:
-                                      for key in ("files", "body_path"):
-                                          if key in step_with:
-                                              step_with[key] = prefix_multiline_paths(step_with[key])
-                                  elif "actions/upload-artifact" in uses or "actions/download-artifact" in uses:
-                                      if "path" in step_with:
-                                          step_with["path"] = prefix_multiline_paths(step_with["path"])
-                                  elif "actions/cache" in uses:
-                                      if "path" in step_with:
-                                          step_with["path"] = prefix_multiline_paths(step_with["path"])
-
-                                  if not include_keystore:
-                                      scrub_env_dict(step_with)
-
-                              if not include_keystore:
-                                  if isinstance(step.get("env"), dict):
-                                      if scrub_env_dict(step["env"]):
-                                          job_scrubbed = True
-                                  if isinstance(step.get("run"), str):
-                                      new_run, used_store, used_key = scrub_keystore_secrets_in_script(step["run"])
-                                      if used_store or used_key:
-                                          step["run"] = new_run
-                                          step_env = step.setdefault("env", {})
-                                          if used_store:
-                                              step_env.setdefault("KEYSTORE_PASSWORD", "${{ secrets.KEYSTORE_PASSWORD }}")
-                                          if used_key:
-                                              step_env.setdefault("KEY_PASSWORD", "${{ secrets.KEY_PASSWORD }}")
-                                          job_scrubbed = True
-
-                          if job_scrubbed:
-                              notes.append(f"Replaced hardcoded keystore password literals in job `{job_id}` with GitHub Secrets")
-
-                          if not include_keystore and step_needs_keystore_decode(job):
-                              decode_step = {
-                                  "name": "Decode signing keystore from secret (if provided)",
-                                  "env": {
-                                      "KEYSTORE_BASE64": "${{ secrets.KEYSTORE_BASE64 }}",
-                                  },
-                                  "run": (
-                                      'if [ ! -f "pawgram-default.keystore" ] && [ -n "${KEYSTORE_BASE64:-}" ]; then\n'
-                                      '  printf \'%s\' "$KEYSTORE_BASE64" | base64 --decode > "pawgram-default.keystore"\n'
-                                      "fi\n"
-                                  ),
-                              }
-                              insert_idx = 0
-                              for idx, step in enumerate(steps):
-                                  if isinstance(step, dict) and "actions/checkout" in str(step.get("uses", "")).lower():
-                                      insert_idx = idx + 1
-                              steps.insert(insert_idx, decode_step)
-                              notes.append(f"Added optional `KEYSTORE_BASE64` decode step to job `{job_id}`")
+                              if not isinstance(step_with, dict):
+                                  continue
+                              if "softprops/action-gh-release" in uses:
+                                  for key in ("files", "body_path"):
+                                      if key in step_with:
+                                          step_with[key] = prefix_multiline_paths(step_with[key])
+                              elif (
+                                  "actions/upload-artifact" in uses
+                                  or "actions/download-artifact" in uses
+                                  or "actions/cache" in uses
+                              ):
+                                  if "path" in step_with:
+                                      step_with["path"] = prefix_multiline_paths(step_with["path"])
 
               return wf_data, notes
 
           migrated_workflows = []
-          renamed_workflows = []
           skipped_workflows = []
           migration_notes = []
           remaining_source_refs = []
@@ -592,8 +533,10 @@ jobs:
                   if (target_wf_dir / dst_name).exists():
                       dst_name = f"patchset-{src_wf.name}"
                       if (target_wf_dir / dst_name).exists():
-                          fail(f"Workflow collision: both '{src_wf.name}' and '{dst_name}' already exist in .github/workflows/.")
-                      renamed_workflows.append((src_wf.name, dst_name))
+                          fail(
+                              f"Workflow collision: both '{src_wf.name}' and '{dst_name}' "
+                              "already exist in .github/workflows/."
+                          )
 
                   raw_text = src_wf.read_text(encoding="utf-8")
                   parsed = yaml.load(raw_text, Loader=GhaSafeLoader)
@@ -609,10 +552,13 @@ jobs:
                       width=4096,
                   )
 
-                  # Validate generated YAML cleanly
-                  reloaded = yaml.safe_load(rendered)
-                  if not isinstance(reloaded, dict) or not isinstance(reloaded.get("jobs"), dict):
-                      fail(f"Migrated workflow '{dst_name}' failed post-patch YAML validation.")
+                  # Validate with yaml.safe_load and verify literal top-level "on:" key.
+                  reloaded_safe = yaml.safe_load(rendered)
+                  reloaded_gha = yaml.load(rendered, Loader=GhaSafeLoader)
+                  if not isinstance(reloaded_safe, dict) or not isinstance(reloaded_safe.get("jobs"), dict):
+                      fail(f"Migrated workflow '{dst_name}' failed yaml.safe_load validation.")
+                  if not isinstance(reloaded_gha, dict) or "on" not in reloaded_gha or True in reloaded_gha:
+                      fail(f"Migrated workflow '{dst_name}' lost its literal top-level 'on:' key.")
 
                   if source_repo and source_repo.lower() in rendered.lower():
                       remaining_source_refs.append(dst_name)
@@ -649,6 +595,7 @@ jobs:
           skipped_wf_md = "\n".join(f"- `{w}`" for w in skipped_workflows) or "- _(none)_"
           excluded_md = "\n".join(f"- `{e}`" for e in inventory["excluded_entries"]) or "- _(none)_"
           notes_md = "\n".join(f"- {n}" for n in migration_notes) or "- _(none)_"
+          ks_status = "yes (`pawgram-default.keystore` copied byte-for-byte)" if inventory["default_keystore_copied"] else "no"
 
           pr_lines = [
               f"Imports the `{inventory['source_repo']}` patchset byte-for-byte into `{target_dir}/` without modifying existing root files, docs, website, updater, or existing workflows.",
@@ -658,7 +605,7 @@ jobs:
               f"- **Ref:** `{inventory['source_ref']}`",
               f"- **Commit SHA:** `{inventory['upstream_sha']}`",
               f"- **Target directory:** `{target_dir}/`",
-              f"- **Keystore included:** `{str(include_keystore).lower()}`",
+              f"- **`pawgram-default.keystore` included:** {ks_status}",
               f"- **Files copied:** `{inventory['file_count']}` ({inventory['total_bytes'] / 1024:.1f} KiB)",
               f"- **`mc_overrides.json` byte-for-byte check:** `{inventory['mc_overrides_check']}`",
               "",
@@ -693,14 +640,32 @@ jobs:
 
           pr_lines.extend([
               "## Post-Merge Checklist",
-              "- [ ] Configure GitHub Secrets if signing keystore is not committed: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.",
-              f"- [ ] Review `{target_dir}/settings.gradle.kts` and `{target_dir}/config/mc_overrides.json`.",
-              "- [ ] Test-run `Build & Release PawGram CI` manually before removing `.github/workflows/import-pawgramci.yml`.",
+              "- [ ] Test-run the imported `Build & Release PawGram CI` workflow (no custom GitHub Secrets required).",
+              f"- [ ] Confirm `{target_dir}/config/mc_overrides.json` and `{target_dir}/settings.gradle.kts`.",
+              "- [ ] Delete `.github/workflows/import-pawgramci.yml` after merging.",
           ])
 
-          pr_body_path.write_text("\n".join(pr_lines) + "\n", encoding="utf-8")
+          pr_body_text = "\n".join(pr_lines) + "\n"
+          pr_body_path.write_text(pr_body_text, encoding="utf-8")
 
-          # Always remove temporary checkout before PR creation
+          if step_summary_env:
+              mode_label = "DRY RUN (no files changed, no PR opened)" if dry_run else "READY FOR PR"
+              summary_lines = [
+                  f"### Import PawGramCI Patchset — {mode_label}",
+                  "",
+                  f"- **Source:** `{inventory['source_repo']}@{inventory['source_ref']}` (`{inventory['upstream_sha']}`)",
+                  f"- **Target directory:** `{target_dir}/`",
+                  f"- **Files copied:** `{inventory['file_count']}` ({inventory['total_bytes'] / 1024:.1f} KiB)",
+                  f"- **`pawgram-default.keystore` included:** {ks_status}",
+                  f"- **`mc_overrides.json` check:** `{inventory['mc_overrides_check']}`",
+                  f"- **Migrated workflows:** `{len(migrated_workflows)}` (skipped `{len(skipped_workflows)}`)",
+                  f"- **Excluded entries:** `{len(inventory['excluded_entries'])}`",
+                  "",
+              ]
+              with open(step_summary_env, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(summary_lines))
+
+          # Remove temporary checkout completely before opening PR
           if upstream_root.exists():
               shutil.rmtree(upstream_root)
           if upstream_root.exists():
@@ -721,6 +686,3 @@ jobs:
           commit-message: "chore: import PawGramCI patchset into ${{ inputs.target_dir }}/"
           title: "Import PawGramCI patchset into ${{ inputs.target_dir }}/"
           body-path: ${{ runner.temp }}/pr-body.md
-          add-paths: |
-            ${{ inputs.target_dir }}
-            .github/workflows
