@@ -55,32 +55,30 @@ function renderReleaseTracksSection(compact = false) {
       <article class="track-card fade-up">
         <div class="track-head">
           <div class="track-title-row">
-            <h3>${faIcon("fa-solid fa-bolt")} PawGram CI (Unclone)</h3>
+            <h3>${faIcon("fa-solid fa-paw")} Unclone</h3>
           </div>
           <div class="track-tags">
-            <span class="track-tag track-tag-accent">Frequent CI Updates</span>
-            <span class="track-tag">Unclone Only</span>
+            <span class="track-tag track-tag-accent">com.instagram.android</span>
+            <span class="track-tag">Replaces Stock</span>
           </div>
         </div>
         <ul class="track-list">
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Regular automated Instagram base updates (<code>armeabi-v7a</code> &amp; <code>arm64-v8a</code>)</span></li>
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Unlocked Developer Options &amp; Latest Metaconfig Flags</span></li>
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Injected Document Provider (unlocked config import/export folder)</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>AMOLED dark theme, ad removal, and snooze warning removal</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Unlocked Developer Options and bundled MobileConfig overrides</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Built-in PawGram menu (config backup, mapping tools, crash logs, build info)</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Split APKs for <code>arm64-v8a</code> and <code>armeabi-v7a</code> (Android 9.0+)</span></li>
         </ul>
-        <div class="track-note" role="note">
-          ${faIcon("fa-solid fa-circle-info")}
-          <span>iOS emojis and Clone builds are temporarily paused in CI builds until patcher stability is restored.</span>
-        </div>
         ${
           compact
             ? `<div class="track-actions">
-                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice">${faIcon("fa-solid fa-list-ul")} CI Release Changelog</button>
+                <button type="button" class="btn btn-primary" data-scroll-to="downloadNotice">${faIcon("fa-solid fa-arrow-up")} View Releases Above</button>
+                <a href="${appHref("/wiki/guides/config-guide")}" class="btn btn-secondary">${faIcon("fa-solid fa-file-lines")} Config Guide</a>
               </div>`
             : `<div class="ci-changelog-mount" data-ci-changelog="preview">
-                <p class="notice-loading">Loading recent CI releases...</p>
+                <p class="notice-loading">Loading recent releases...</p>
               </div>
               <div class="track-actions">
-                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Full CI Changelog</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Releases</a>
                 <a href="${appHref("/wiki/guides/config-guide")}" class="btn btn-secondary">${faIcon("fa-solid fa-file-lines")} Config Guide</a>
               </div>`
         }
@@ -89,18 +87,18 @@ function renderReleaseTracksSection(compact = false) {
       <article class="track-card track-card-featured fade-up">
         <div class="track-head">
           <div class="track-title-row">
-            <h3>${faIcon("fa-solid fa-paw")} PawGram X</h3>
+            <h3>${faIcon("fa-solid fa-copy")} Clone</h3>
           </div>
           <div class="track-tags">
-            <span class="track-tag track-tag-accent">Full Feature Build</span>
-            <span class="track-tag">Clone &amp; Unclone</span>
+            <span class="track-tag track-tag-accent">paw.instagram.android</span>
+            <span class="track-tag">Side-by-Side</span>
           </div>
         </div>
         <ul class="track-list">
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Ad removal across feed, stories, and reels</span></li>
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Ghost Mode (private story views, DMs, and typing status)</span></li>
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Material icons and native iOS emojis</span></li>
-          <li>${faIcon("fa-solid fa-circle-check")}<span>Clone and Unclone package options</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Installs alongside stock Instagram or Unclone</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Launcher label <strong>PawGram</strong> with custom adaptive icon</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Isolated login sessions, cache, and MobileConfig storage</span></li>
+          <li>${faIcon("fa-solid fa-circle-check")}<span>Same core patches for <code>arm64-v8a</code> and <code>armeabi-v7a</code></span></li>
         </ul>
         ${
           compact
@@ -109,8 +107,8 @@ function renderReleaseTracksSection(compact = false) {
                 <a href="${appHref("/wiki/comparison/matrix")}" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare</a>
               </div>`
             : `<div class="track-actions">
-                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download PawGram X</a>
-                <a href="${appHref("/wiki/comparison/matrix")}" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare Tracks</a>
+                <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Clone</a>
+                <a href="${appHref("/wiki/comparison/matrix")}" class="btn btn-secondary">${faIcon("fa-solid fa-arrows-left-right")} Compare Variants</a>
               </div>`
         }
       </article>
@@ -121,10 +119,10 @@ function renderReleaseTracksSection(compact = false) {
 const pages = {
   home: `
         <header class="hero fade-up">
-            <h1>Clean Instagram for Android.<br><span>PawGram CI</span> &amp; PawGram X.</h1>
+            <h1>Clean Instagram for Android.<br><span>Built-in Tools</span> &amp; AMOLED.</h1>
             <div class="btn-group">
                 <a href="${appHref("/download")}" class="btn btn-primary">${faIcon("fa-solid fa-download")} Download Builds</a>
-                <a href="${appHref("/features")}" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Compare Features</a>
+                <a href="${appHref("/features")}" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} View Features</a>
             </div>
         </header>
         <section class="features previews-section" id="previews">
@@ -139,7 +137,7 @@ const pages = {
             </div>
         </section>
         <section class="features" id="release-tracks">
-            <h2 class="section-title fade-up">Release Tracks</h2>
+            <h2 class="section-title fade-up">Package Variants</h2>
             ${renderReleaseTracksSection(false)}
         </section>
         <section class="community fade-up">
@@ -159,34 +157,34 @@ const pages = {
             <h2 class="section-title fade-up">Core Capabilities</h2>
             <div class="grid">
                 <div class="card fade-up">
+                    <div class="card-icon">${faIcon("fa-solid fa-moon")}</div>
+                    <h3>AMOLED Theme</h3>
+                    <p>Forces Instagram dark mode surfaces to pure black for OLED displays.</p>
+                </div>
+                <div class="card fade-up">
                     <div class="card-icon">${faIcon("fa-solid fa-ban")}</div>
-                    <h3>Ad-Free Browsing (PawGram X)</h3>
-                    <p>Strips sponsored feed cards, interrupting story ads, and promoted reels natively.</p>
+                    <h3>Ad Removal</h3>
+                    <p>Stops Instagram's ad pod flow directly at the client level without VPNs or root.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon">${faIcon("fa-solid fa-eye-slash")}</div>
-                    <h3>Ghost Mode (PawGram X)</h3>
-                    <p>Watch stories, read DMs, and hide typing status privately without sending receipts.</p>
+                    <div class="card-icon">${faIcon("fa-solid fa-bell-slash")}</div>
+                    <h3>No Snooze Warning</h3>
+                    <p>Removes the alpha &ldquo;build expired&rdquo; snooze prompt.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon">${faIcon("fa-solid fa-face-smile")}</div>
-                    <h3>iOS Emojis &amp; Material Icons</h3>
-                    <p>Apple Color Emoji rendering and clean Material icons on PawGram X (temporarily paused on CI while the patcher stabilizes).</p>
+                    <div class="card-icon">${faIcon("fa-solid fa-terminal")}</div>
+                    <h3>Developer Options</h3>
+                    <p>Unlocks internal employee options and writes the bundled MobileConfig overrides file.</p>
                 </div>
                 <div class="card fade-up">
-                    <div class="card-icon">${faIcon("fa-solid fa-folder-open")}</div>
-                    <h3>Developer Options &amp; Config Access</h3>
-                    <p>Unlocked Developer Options and Document Provider support for importing and exporting MobileConfig backups on both CI and X.</p>
+                    <div class="card-icon">${faIcon("fa-solid fa-sliders")}</div>
+                    <h3>PawGram Menu</h3>
+                    <p>Long-press the Home tab for Developer options, Config File Settings, Crash logs, Build info, diagnostics export, and About.</p>
                 </div>
                 <div class="card fade-up">
                     <div class="card-icon">${faIcon("fa-brands fa-android")}</div>
-                    <h3>Clone &amp; Unclone Packaging</h3>
-                    <p>PawGram CI ships as Unclone only for fast automated builds; PawGram X supports both Clone and Unclone installs.</p>
-                </div>
-                <div class="card fade-up">
-                    <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
-                    <h3>PawDownloader Integration</h3>
-                    <p>Save posts, carousels, and reels via the companion PawDownloader bot (<strong>@PawDownloaderRobot</strong>).</p>
+                    <h3>Unclone &amp; Clone Builds</h3>
+                    <p>Ships for Android 9.0+ (<code>arm64-v8a</code> and <code>armeabi-v7a</code>) as Unclone (<code>com.instagram.android</code>) or side-by-side Clone (<code>paw.instagram.android</code>).</p>
                 </div>
             </div>
         </section>
@@ -234,7 +232,7 @@ const pages = {
             </div>
         </section>
         <section class="features">
-            <h2 class="section-title fade-up">Release Tracks</h2>
+            <h2 class="section-title fade-up">Package Variants</h2>
             ${renderReleaseTracksSection(true)}
         </section>
         <section class="features">
@@ -244,7 +242,7 @@ const pages = {
                 <div class="card fade-up">
                     <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
                     <h3>Telegram Channel (@pawgramapp)</h3>
-                    <p>CI build drops, PawGram X release notes, and support.</p>
+                    <p>Release announcements, config presets, and support.</p>
                     <div class="btn-group">
                         <a href="https://t.me/pawgramapp" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-telegram")} Open @pawgramapp</a>
                     </div>
@@ -252,7 +250,7 @@ const pages = {
                 <div class="card fade-up">
                     <div class="card-icon">${faIcon("fa-brands fa-telegram")}</div>
                     <h3>PawDownloader (@PawDownloaderRobot)</h3>
-                    <p>Save Instagram reels, stories, and posts via Telegram.</p>
+                    <p>Companion Telegram bot for saving Instagram media.</p>
                     <div class="btn-group">
                         <a href="https://t.me/PawDownloaderRobot" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-brands fa-telegram")} Open @PawDownloaderRobot</a>
                     </div>
@@ -260,7 +258,7 @@ const pages = {
                 <div class="card fade-up">
                     <div class="card-icon">${faIcon("fa-brands fa-github")}</div>
                     <h3>GitHub Repository</h3>
-                    <p>Patch references, CI workflows, and config documentation.</p>
+                    <p>Unified source for patches, extensions, website, and automated release workflow.</p>
                     <div class="btn-group">
                         <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener" class="btn btn-secondary">${faIcon("fa-solid fa-terminal")} View Repository</a>
                     </div>
@@ -269,7 +267,7 @@ const pages = {
         </section>
         <section class="community fade-up">
             <h2>Before you install</h2>
-            <p>Back up <code>mc_overrides.json</code> before switching tracks. Uninstall stock Instagram before installing <strong>PawGram CI (Unclone)</strong> to avoid signature conflicts.</p>
+            <p>Requires <strong>Android 9.0+</strong> (<code>minSdkVersion 28</code>). Back up your custom <code>mc_overrides.json</code> first. Unified CI releases (such as <code>pawgram-ci-v1.0.0</code> onward) are signed with the dedicated PawGram certificate (<code>SHA-256: bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3</code>) &mdash; if you are upgrading from <code>v8.0</code> or an older build signed with a different key, uninstall it once before installing. Later releases update in place.</p>
             <div class="btn-group">
                 <a href="${appHref("/wiki/guides/config-guide")}" class="btn btn-primary">${faIcon("fa-solid fa-file-lines")} Config Apply Guide</a>
                 <a href="${appHref("/features")}" class="btn btn-secondary">${faIcon("fa-solid fa-sliders")} Review Features</a>
@@ -390,7 +388,7 @@ function compareReleasesDesc(a, b) {
 }
 
 const CONSTANT_RELEASE_META = Object.freeze({
-  title: "Base Update + iOS Emojis",
+  title: "Archived Release",
   architecture: "armv7a + armv8a",
   changelogs: Object.freeze([
     "Ads Removed",
@@ -738,13 +736,13 @@ function renderVersionHistory(olderReleases) {
     `;
 }
 
-// --- Live GitHub Releases CI Changelog (PawGram CI) ---
+// --- Live GitHub Releases ---
 const RELEASES_PROXY_URL = assetHref("api/releases");
 const GITHUB_RELEASES_API_URL =
   "https://api.github.com/repos/pawjects/PawGram/releases?per_page=15";
 const GITHUB_RELEASES_FALLBACK_PAGE =
   "https://github.com/pawjects/PawGram/releases";
-const GITHUB_RELEASES_CACHE_KEY = "pawgram_gh_ci_releases_v3";
+const GITHUB_RELEASES_CACHE_KEY = "pawgram_gh_releases_v4";
 const GITHUB_RELEASES_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 let ciReleasesInFlight = null;
@@ -801,15 +799,39 @@ function extractInternalBuildVersion(filename) {
 
 function mapGitHubReleaseAssets(rawAssets) {
   const assets = Array.isArray(rawAssets) ? rawAssets : [];
-  let arm64 = null;
-  let arm32 = null;
+  let arm64Unclone = null;
+  let arm64Clone = null;
+  let arm32Unclone = null;
+  let arm32Clone = null;
+  let checksums = null;
   const others = [];
 
   for (const asset of assets) {
     if (!asset || typeof asset !== "object") continue;
     const name = String(asset.name || "").trim();
     const url = String(asset.browser_download_url || "").trim();
-    if (!name.toLowerCase().endsWith(".apk") || !isSafeHttpsUrl(url)) continue;
+    if (!isSafeHttpsUrl(url)) continue;
+
+    if (/^sha256sums\.txt$/i.test(name)) {
+      checksums = {
+        name,
+        url,
+        sizeBytes: Number(asset.size) || 0,
+        sizeFormatted: formatFileSizeMb(asset.size),
+        arch: "checksums",
+        variant: "checksums",
+        shortLabel: "SHA256SUMS.txt",
+      };
+      continue;
+    }
+
+    if (!name.toLowerCase().endsWith(".apk")) continue;
+
+    const isClone = /(?:^|[-_.])clone(?:[-_.]|$)/i.test(name);
+    const isArm64 = /(?:arm64[-_]?v8a|armv8a|\bv8a\b)/i.test(name);
+    const isArm32 = /(?:armeabi[-_]?v7a|armabi[-_]?v7a|armv7a|\bv7a\b)/i.test(
+      name,
+    );
 
     const entry = {
       name,
@@ -817,22 +839,32 @@ function mapGitHubReleaseAssets(rawAssets) {
       sizeBytes: Number(asset.size) || 0,
       sizeFormatted: formatFileSizeMb(asset.size),
       buildVersion: extractInternalBuildVersion(name),
+      variant: isClone ? "clone" : "unclone",
     };
 
-    if (/(?:arm64[-_]?v8a|armv8a|\bv8a\b)/i.test(name) && !arm64) {
-      arm64 = {
+    if (isArm64 && !isClone && !arm64Unclone) {
+      arm64Unclone = {
         ...entry,
         arch: "arm64-v8a",
         shortLabel: "arm64-v8a",
       };
-    } else if (
-      /(?:armabi[-_]?v7a|armeabi[-_]?v7a|armv7a|\bv7a\b)/i.test(name) &&
-      !arm32
-    ) {
-      arm32 = {
+    } else if (isArm64 && isClone && !arm64Clone) {
+      arm64Clone = {
         ...entry,
-        arch: "armabi-v7a",
-        shortLabel: "armabi-v7a",
+        arch: "arm64-v8a",
+        shortLabel: "arm64-v8a Clone",
+      };
+    } else if (isArm32 && !isClone && !arm32Unclone) {
+      arm32Unclone = {
+        ...entry,
+        arch: "armeabi-v7a",
+        shortLabel: "armeabi-v7a",
+      };
+    } else if (isArm32 && isClone && !arm32Clone) {
+      arm32Clone = {
+        ...entry,
+        arch: "armeabi-v7a",
+        shortLabel: "armeabi-v7a Clone",
       };
     } else {
       others.push({
@@ -843,14 +875,32 @@ function mapGitHubReleaseAssets(rawAssets) {
     }
   }
 
-  const all = [arm64, arm32, ...others].filter(Boolean);
+  const all = [
+    arm64Unclone,
+    arm64Clone,
+    arm32Unclone,
+    arm32Clone,
+    ...others,
+    checksums,
+  ].filter(Boolean);
   const internalVersion =
-    (arm64 && arm64.buildVersion) ||
-    (arm32 && arm32.buildVersion) ||
+    (arm64Unclone && arm64Unclone.buildVersion) ||
+    (arm32Unclone && arm32Unclone.buildVersion) ||
+    (arm64Clone && arm64Clone.buildVersion) ||
+    (arm32Clone && arm32Clone.buildVersion) ||
     (others[0] && others[0].buildVersion) ||
     "";
 
-  return { arm64, arm32, others, all, internalVersion };
+  return {
+    arm64: arm64Unclone,
+    arm64Clone,
+    arm32: arm32Unclone,
+    arm32Clone,
+    checksums,
+    others,
+    all,
+    internalVersion,
+  };
 }
 
 function parseGitHubRelease(raw) {
@@ -874,7 +924,10 @@ function parseGitHubRelease(raw) {
     prerelease: Boolean(raw.prerelease),
     internalVersion: mapped.internalVersion,
     arm64: mapped.arm64,
+    arm64Clone: mapped.arm64Clone,
     arm32: mapped.arm32,
+    arm32Clone: mapped.arm32Clone,
+    checksums: mapped.checksums,
     assets: mapped.all,
   };
 }
@@ -1036,7 +1089,7 @@ function renderCiChangelogListHtml(releases, limit = 10) {
     return `
       <div class="ci-changelog-list">
         <div class="ci-changelog-empty">
-          <span>Unable to reach GitHub Releases right now. Download CI APKs directly on GitHub.</span>
+          <span>Unable to reach GitHub Releases right now. Download APKs directly on GitHub.</span>
           <a class="ci-dl-link" href="${GITHUB_RELEASES_FALLBACK_PAGE}" target="_blank" rel="noopener">${faIcon("fa-brands fa-github")}<span>GitHub Releases</span></a>
         </div>
       </div>
@@ -1065,8 +1118,12 @@ function formatGitHubReleaseBody(rawBody) {
 }
 
 function getDownloadAssetDisplayLabel(asset) {
-  if (asset.arch === "arm64-v8a") return "Download arm64-v8a (64-bit)";
-  if (asset.arch === "armabi-v7a") return "Download armeabi-v7a (32-bit)";
+  if (asset.arch === "checksums") return "SHA-256 Checksums";
+  const variantLabel = asset.variant === "clone" ? "Clone" : "Unclone";
+  if (asset.arch === "arm64-v8a") return `${variantLabel} arm64-v8a (64-bit)`;
+  if (asset.arch === "armeabi-v7a" || asset.arch === "armabi-v7a") {
+    return `${variantLabel} armeabi-v7a (32-bit)`;
+  }
   return `Download ${asset.shortLabel || asset.name}`;
 }
 
@@ -1132,7 +1189,9 @@ function renderDownloadLatestReleaseCard(release) {
 function renderDownloadOlderReleaseAccordion(release) {
   const formattedDate = formatPublishedDate(release.publishedAt);
   const displayTitle = release.name || release.tagName;
-  const assetCount = Array.isArray(release.assets) ? release.assets.length : 0;
+  const apkCount = Array.isArray(release.assets)
+    ? release.assets.filter((a) => a && a.arch !== "checksums").length
+    : 0;
 
   return `
     <details class="dl-release-accordion">
@@ -1144,7 +1203,7 @@ function renderDownloadOlderReleaseAccordion(release) {
         </div>
         <div class="dl-accordion-meta">
           ${formattedDate ? `<span>${escapeHtml(formattedDate)}</span>` : ""}
-          ${assetCount ? `<span>${assetCount} APK${assetCount === 1 ? "" : "s"}</span>` : ""}
+          ${apkCount ? `<span>${apkCount} APK${apkCount === 1 ? "" : "s"}</span>` : ""}
           ${faIcon("fa-solid fa-chevron-down", "dl-accordion-chevron")}
         </div>
       </summary>
@@ -1300,65 +1359,60 @@ async function loadDownloadNotice(forceRefresh = false) {
   initPageInteractions();
 }
 
-// --- PawGram CI & PawGram X Wiki Documentation ---
+// --- PawGram Wiki Documentation ---
 const wikiCategories = {
   ci: {
     id: "ci",
-    name: "PawGram CI",
+    name: "Getting Started",
     icon: "fa-solid fa-bolt",
-    badge: "Automated Track",
+    badge: "Setup & Builds",
     color: "var(--ig-orange)",
     tagline:
-      "Frequent automated Unclone builds with Developer Options and Document Provider.",
+      "Unified repository overview, requirements, signing key migration, and build pipeline.",
     description:
-      "PawGram CI provides frequent automated Instagram Alpha builds (arm64-v8a and armeabi-v7a) synced to GitHub Releases with unlocked Developer Options, latest Metaconfig flags, and Document Provider support.",
+      "Everything in PawGram now lives in pawjects/PawGram: patch source, runtime extensions, website, and automated APK releases for Android 9.0+.",
     articles: [
       {
         id: "overview",
-        title: "PawGram CI Overview",
+        title: "PawGram Overview & Requirements",
         icon: "fa-solid fa-bolt",
         readTime: "2 min read",
         shortDesc:
-          "Automated Unclone build pipeline, architecture splits, and current status.",
+          "Unified repository layout, supported architectures, and Android version requirements.",
         content: `
-          <h2>Automated Unclone Track</h2>
-          <p>PawGram CI ships frequent automated Instagram Alpha builds for Android (<code>arm64-v8a</code> and <code>armeabi-v7a</code>), synced automatically to GitHub Releases and the Download hub.</p>
+          <h2>Unified Repository</h2>
+          <p>PawGram is maintained in a single repository (<a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener">pawjects/PawGram</a>) containing the patch source (<code>patchset/</code>), this website (<code>website/</code>), and the automated build workflow (<code>.github/workflows/build-pawgram-ci.yml</code>).</p>
 
-          <div class="wiki-callout info">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-circle-info")}</div>
-            <p><strong>Current Pipeline Status:</strong> Native iOS emojis and Clone builds are temporarily paused on CI builds while the patcher pipeline is stabilized. PawGram CI ships as <strong>Unclone</strong> (<code>com.instagram.android</code>).</p>
-          </div>
-
-          <h2>What Is Included in CI Builds</h2>
+          <h2>Requirements &amp; Variants</h2>
           <ul>
-            <li><strong>Frequent Base Updates:</strong> Tracked directly against upstream Instagram Alpha builds without waiting for manual monthly releases.</li>
-            <li><strong>Developer Options Unlocked:</strong> Long-press the bottom Home tab to open Meta's internal settings and Metaconfig flags.</li>
-            <li><strong>Document Provider Injected:</strong> Access <code>data/files/mobileconfig/</code> directly from your Android Files app without root.</li>
-            <li><strong>Split Architectures:</strong> Dedicated <code>arm64-v8a</code> (64-bit) and <code>armeabi-v7a</code> (32-bit) APKs.</li>
+            <li><strong>Android Version:</strong> Android 9.0 or higher (<code>minSdkVersion 28</code>).</li>
+            <li><strong>Architectures:</strong> <code>arm64-v8a</code> (64-bit, most modern devices) and <code>armeabi-v7a</code> (32-bit).</li>
+            <li><strong>Unclone (<code>com.instagram.android</code>):</strong> Replaces official Instagram so system links open directly in PawGram.</li>
+            <li><strong>Clone (<code>paw.instagram.android</code>):</strong> Installs side by side with official Instagram under the launcher label <strong>PawGram</strong> with a custom adaptive icon.</li>
           </ul>
+
+          <h2>Automated Releases</h2>
+          <p>Builds are triggered manually via GitHub Actions (<code>.github/workflows/build-pawgram-ci.yml</code>) using the repository-tracked signing key and GitHub's built-in <code>GITHUB_TOKEN</code> &mdash; no custom secrets or variables are required.</p>
         `,
       },
       {
         id: "developer-options",
-        title: "Developer Options & MetaConfig",
+        title: "Developer Options & PawGram Menu",
         icon: "fa-solid fa-terminal",
         readTime: "3 min read",
         shortDesc:
-          "Open internal Alpha switches and override Metaconfig experiment flags.",
+          "Exact in-app screens available from the Home long-press menu.",
         content: `
-          <h2>Unlocking Hidden Alpha Settings</h2>
-          <p>Both PawGram CI and PawGram X unlock Instagram's hidden Developer Options panel, giving you direct access to internal switches and MobileConfig experiment flags.</p>
+          <h2>Opening the PawGram Menu</h2>
+          <p>Long-press the <strong>Home icon</strong> in the bottom navigation bar to open the PawGram quick sheet and Settings menu.</p>
 
-          <div class="wiki-callout tip">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-lightbulb")}</div>
-            <p><strong>How to Open:</strong> Long-press the <strong>Home icon</strong> in PawGram's bottom navigation bar to launch Developer Options immediately.</p>
-          </div>
-
-          <h2>What You Can Adjust</h2>
+          <h2>Screens Included</h2>
           <ul>
-            <li><strong>MetaConfig Overrides:</strong> Toggle unreleased features, UI layouts, and quality experiments.</li>
-            <li><strong>Media &amp; Upload Settings:</strong> Inspect media bitrate, resolution, and prefetch parameters.</li>
-            <li><strong>Debug &amp; Telemetry Views:</strong> View build timestamps, version info, and experiment states.</li>
+            <li><strong>Developer options:</strong> Opens Instagram's internal employee options menu unlocked by the patchset and bundled MobileConfig overrides.</li>
+            <li><strong>Crash logs:</strong> View, inspect, share, or delete locally saved crash reports.</li>
+            <li><strong>Config File Settings:</strong> Check override counts, import/export backups, restore bundled overrides, run MobileConfig mapping file tools (<code>id_name_mapping.json</code> extract, import, clear, share), and restart the app.</li>
+            <li><strong>Build info:</strong> Shows Build Tag, Patch Version, Installation Type, Package Name, and Instagram version, plus privacy-safe diagnostic JSON export and summary sharing.</li>
+            <li><strong>About PawGram:</strong> Community links, update check against <code>pawjects/PawGram</code> releases, Copy Debug Info, and Instafel credit.</li>
           </ul>
         `,
       },
@@ -1371,7 +1425,7 @@ const wikiCategories = {
           "Browse data/files/mobileconfig directly without root access.",
         content: `
           <h2>Rootless Internal File Access</h2>
-          <p>Modern Android versions restrict direct access to <code>/data/data/</code>. PawGram injects a system <strong>Document Provider</strong> so standard file managers can open PawGram's internal directory directly.</p>
+          <p>Modern Android versions restrict direct access to <code>/data/data/</code>. PawGram preserves a system <strong>Document Provider</strong> so standard file managers can open PawGram's internal directory directly.</p>
 
           <div class="wiki-callout info">
             <div class="wiki-callout-icon">${faIcon("fa-solid fa-folder-open")}</div>
@@ -1380,32 +1434,34 @@ const wikiCategories = {
 
           <h2>Primary Use Cases</h2>
           <ul>
-            <li>Exporting your active <code>mc_overrides.json</code> preset before updating tracks</li>
-            <li>Importing community Metaconfig presets into <code>data/files/mobileconfig/</code></li>
-            <li>Clearing stale overrides quickly without ADB or root</li>
+            <li>Backing up your active <code>mc_overrides.json</code> before reinstalling</li>
+            <li>Importing custom MobileConfig presets into <code>data/files/mobileconfig/</code></li>
+            <li>Managing <code>id_name_mapping.json</code> without ADB or root</li>
           </ul>
         `,
       },
       {
         id: "unclone-install",
-        title: "Unclone Installation & Signatures",
+        title: "Install & Signing Key Migration",
         icon: "fa-brands fa-android",
         readTime: "2 min read",
         shortDesc:
-          "Avoid signature conflicts when installing PawGram CI over stock Instagram.",
+          "One-time uninstall notice when upgrading from v8.0 or older builds.",
         content: `
-          <h2>Package Identifier Behavior</h2>
-          <p>PawGram CI uses the standard Instagram package name (<code>com.instagram.android</code>) so system links and Android integrations route cleanly. Because PawGram APKs use a community signing key, Android will reject installing CI over official Play Store Instagram.</p>
+          <h2>Dedicated PawGram Certificate</h2>
+          <p>Builds starting with the unified releases (such as <code>pawgram-ci-v1.0.0</code> onward) are signed with the dedicated PawGram certificate:</p>
+          <div class="wiki-code-block">SHA-256: bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3</div>
 
           <div class="wiki-callout orange">
             <div class="wiki-callout-icon">${faIcon("fa-solid fa-triangle-exclamation")}</div>
-            <p><strong>Before Updating from Stock:</strong> Back up any <code>mc_overrides.json</code> file, uninstall stock Instagram completely, and then install the matching <code>arm64-v8a</code> or <code>armeabi-v7a</code> PawGram CI APK.</p>
+            <p><strong>Upgrading from v8.0 or Older / Stock:</strong> Back up any custom <code>mc_overrides.json</code> or config files first, <strong>uninstall the old app once</strong>, and then install the matching <code>arm64-v8a</code> or <code>armeabi-v7a</code> APK. Subsequent releases signed with this certificate update in place normally.</p>
           </div>
 
-          <h2>Upgrading Existing CI Builds</h2>
+          <h2>Choosing Your File</h2>
           <ul>
-            <li>Once PawGram CI is installed, newer CI builds share the same signing certificate and install cleanly as in-place updates.</li>
-            <li>Most modern Android phones (2018+) use <code>arm64-v8a</code>; choose <code>armeabi-v7a</code> only for legacy 32-bit hardware.</li>
+            <li><code>arm64-v8a</code>: 64-bit devices (most phones from 2018 onward).</li>
+            <li><code>armeabi-v7a</code>: 32-bit legacy hardware only.</li>
+            <li>Verify downloads against the release's <code>SHA256SUMS.txt</code> file when needed.</li>
           </ul>
         `,
       },
@@ -1413,110 +1469,65 @@ const wikiCategories = {
   },
   x: {
     id: "x",
-    name: "PawGram X",
+    name: "Patches & Features",
     icon: "fa-solid fa-paw",
-    badge: "Full Feature Track",
+    badge: "Active Patchset",
     color: "var(--accent)",
     tagline:
-      "Full-featured builds with Ad Removal, Ghost Mode, Material icons, iOS emojis, and Clone support.",
+      "Every active patch currently built from patchset/patches/src/main/kotlin/.",
     description:
-      "PawGram X is the full-feature release track featuring ad removal, Ghost Mode privacy controls, Material icons, native iOS emojis, and both Clone and Unclone packages.",
+      "Verified list of default and optional patches included in unified PawGram releases.",
     articles: [
       {
         id: "overview",
-        title: "PawGram X Overview",
+        title: "Active Patch Overview",
         icon: "fa-solid fa-paw",
         readTime: "2 min read",
         shortDesc:
-          "Full-featured track scope, Clone support, and privacy tools.",
+          "Summary of the 5 default patches and 2 optional patches in the repository.",
         content: `
-          <h2>The Complete Patch Set</h2>
-          <p>PawGram X pairs Instagram Alpha with the full PawGram patch suite—including ad blocking, Ghost Mode privacy controls, Material UI icons, native iOS emojis, and side-by-side Clone packaging.</p>
-
-          <div class="wiki-callout purple">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-paw")}</div>
-            <p><strong>Clone &amp; Unclone Options:</strong> Unlike the Unclone-only CI track, PawGram X supports both Clone (<code>paw.instagram.android</code>) and Unclone (<code>com.instagram.android</code>) builds.</p>
-          </div>
-
-          <h2>Included in PawGram X</h2>
+          <h2>Default Patches</h2>
           <ul>
-            <li><strong>Ad Removal:</strong> Removes sponsored posts, story ads, and promoted reels natively.</li>
-            <li><strong>Ghost Mode:</strong> Watch stories, read DMs, and hide typing indicators privately.</li>
-            <li><strong>iOS Emojis &amp; Material Icons:</strong> Native Apple Color Emoji rendering and Material icon styling.</li>
-            <li><strong>Developer Options &amp; Document Provider:</strong> Full Metaconfig access and <code>mc_overrides.json</code> support.</li>
+            <li><strong>Add PawGram menu:</strong> Long-press the home feed to open quick actions and PawGram Settings.</li>
+            <li><strong>AMOLED theme:</strong> Forces Instagram dark theme surfaces to pure black.</li>
+            <li><strong>Remove ads:</strong> Stops the ad pod flow natively on-device.</li>
+            <li><strong>Remove snooze warning:</strong> Disables the alpha &ldquo;build expired&rdquo; snooze dialog.</li>
+            <li><strong>Unlock developer options:</strong> Writes bundled MobileConfig overrides and enables the employee options gate.</li>
+          </ul>
+
+          <h2>Optional Patches</h2>
+          <ul>
+            <li><strong>Clone app:</strong> Builds side-by-side package <code>paw.instagram.android</code> with launcher label <strong>PawGram</strong> and adaptive icon.</li>
+            <li><strong>Change channel name:</strong> Replaces the release channel label (<code>NONE</code>, <code>ALPHA</code>, <code>BETA</code>, <code>PROD</code>) shown in developer options (disabled by default).</li>
           </ul>
         `,
       },
       {
         id: "ad-blocking",
-        title: "Ad-Free Browsing",
+        title: "Remove Ads & Snooze Warning",
         icon: "fa-solid fa-ban",
         readTime: "2 min read",
         shortDesc:
-          "Native suppression of sponsored feed cards, story ads, and promoted reels.",
+          "Client-side ad pod suppression and alpha expiration dialog removal.",
         content: `
-          <h2>Distraction-Free Feed, Stories &amp; Reels</h2>
-          <p>PawGram X strips sponsored injections natively at the client level before feed units or story ads are instantiated.</p>
+          <h2>Ad Removal</h2>
+          <p>The <strong>Remove ads</strong> patch stops Instagram's ad pod registration flow client-side &mdash; no VPN, private DNS, or root module is required.</p>
 
-          <div class="wiki-callout tip">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-shield-halved")}</div>
-            <p><strong>Native Filtering:</strong> No external VPNs, private DNS lists, or root hooks are needed.</p>
-          </div>
-
-          <h2>What Is Filtered</h2>
-          <ul>
-            <li><strong>Sponsored Feed Posts:</strong> Marketing posts and carousel ads in the home timeline.</li>
-            <li><strong>Story Ads:</strong> Ad cards injected between followed stories.</li>
-            <li><strong>Promoted Reels:</strong> Sponsored reels units across the Reels feed.</li>
-          </ul>
+          <h2>No Snooze Warning</h2>
+          <p>The <strong>Remove snooze warning</strong> patch suppresses the dogfooding &ldquo;build expired&rdquo; dialog shown on alpha base builds so older builds keep opening cleanly.</p>
         `,
       },
       {
-        id: "ghost-mode",
-        title: "Ghost Mode (Stories, DMs & Typing)",
-        icon: "fa-solid fa-eye-slash",
-        readTime: "2 min read",
+        id: "amoled-theme",
+        title: "AMOLED Pure Black Theme",
+        icon: "fa-solid fa-moon",
+        readTime: "1 min read",
         shortDesc:
-          "Private story views, suppressed DM read receipts, and hidden typing status.",
+          "Pure black dark mode overrides for OLED screens.",
         content: `
-          <h2>Client-Side Stealth Controls</h2>
-          <p>Ghost Mode in PawGram X blocks outgoing read-receipt and activity signals while letting you browse normally.</p>
-
-          <div class="wiki-callout purple">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-eye-slash")}</div>
-            <p><strong>Local Signal Suppression:</strong> Read receipts and typing indicators are withheld client-side before leaving the app.</p>
-          </div>
-
-          <h2>Stealth Features</h2>
-          <ul>
-            <li><strong>Ghost Story Views:</strong> View stories without showing up in the viewer list.</li>
-            <li><strong>Ghost DM Reading:</strong> Read incoming direct messages without triggering a Seen receipt.</li>
-            <li><strong>Hidden Typing Status:</strong> Suppress the live typing indicator while composing replies.</li>
-          </ul>
-        `,
-      },
-      {
-        id: "ios-emojis",
-        title: "iOS Emojis & Material Icons",
-        icon: "fa-solid fa-face-smile",
-        readTime: "2 min read",
-        shortDesc:
-          "Apple Color Emoji rendering and Material icon styling without root.",
-        content: `
-          <h2>Consistent Typography Without Root</h2>
-          <p>PawGram X injects Apple Color Emoji glyphs directly into the APK's font assets (<code>IGBetaUIv9_Regular.ttf</code>) alongside clean Material icons—no Magisk modules or system font changes required.</p>
-
-          <div class="wiki-callout info">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-font")}</div>
-            <p><strong>Note on CI vs X:</strong> Native iOS emojis are active on PawGram X and temporarily paused on PawGram CI while the automated patcher is updated.</p>
-          </div>
-
-          <h2>Where Emojis Apply</h2>
-          <ul>
-            <li>Direct Message chats, reactions, and notes</li>
-            <li>Story text overlays, captions, and interactive stickers</li>
-            <li>Comments, bios, and profile names</li>
-          </ul>
+          <h2>True Black Dark Mode</h2>
+          <p>The <strong>AMOLED theme</strong> patch forces Instagram dark mode background resources and Compose Prism dark surface constants to pure black (<code>#000000</code>).</p>
+          <p>Switch Instagram to dark mode (or follow system dark theme) to see the effect.</p>
         `,
       },
       {
@@ -1525,20 +1536,20 @@ const wikiCategories = {
         icon: "fa-solid fa-copy",
         readTime: "2 min read",
         shortDesc:
-          "Run PawGram X alongside official Instagram or replace it directly.",
+          "Run PawGram alongside official Instagram or replace it directly.",
         content: `
           <h2>Side-by-Side or Direct Install</h2>
-          <p>PawGram X offers both <strong>Clone</strong> (<code>paw.instagram.android</code>) and <strong>Unclone</strong> (<code>com.instagram.android</code>) packages.</p>
+          <p>Unified releases provide both <strong>Unclone</strong> (<code>com.instagram.android</code>) and <strong>Clone</strong> (<code>paw.instagram.android</code>) APKs for both supported ABIs.</p>
 
           <div class="wiki-callout tip">
             <div class="wiki-callout-icon">${faIcon("fa-solid fa-circle-check")}</div>
-            <p><strong>Isolated Clone Storage:</strong> Clone installs keep separate login sessions, cache, and <code>mc_overrides.json</code> data from official Instagram.</p>
+            <p><strong>Clone Identity:</strong> Clone builds use launcher label <strong>PawGram</strong>, a custom adaptive icon, and isolated login sessions, cache, and <code>mc_overrides.json</code> data.</p>
           </div>
 
           <h2>Choosing a Variant</h2>
           <ul>
-            <li><strong>Clone:</strong> Best if you want to keep Play Store Instagram installed side-by-side.</li>
-            <li><strong>Unclone:</strong> Best if you want external Instagram links to open directly in PawGram X.</li>
+            <li><strong>Clone:</strong> Best if you want to keep Play Store Instagram or an Unclone build installed side by side.</li>
+            <li><strong>Unclone:</strong> Best if you want external Instagram links to open directly in PawGram.</li>
           </ul>
         `,
       },
@@ -1546,30 +1557,25 @@ const wikiCategories = {
   },
   comparison: {
     id: "comparison",
-    name: "Track Comparison",
+    name: "Variant Comparison",
     icon: "fa-solid fa-arrows-left-right",
-    badge: "Matrix & Breakdown",
+    badge: "Unclone vs Clone",
     color: "var(--ig-pink)",
     tagline:
-      "Side-by-side breakdown of PawGram CI (Unclone) and PawGram X.",
+      "Side-by-side comparison of Unclone and Clone packages.",
     description:
-      "Compare release cadence, Developer Options, Ghost Mode, Ad Removal, iOS emojis, and Clone support across both tracks.",
+      "Compare package names, launcher labels, link handling, and storage isolation.",
     articles: [
       {
         id: "matrix",
-        title: "PawGram CI vs PawGram X Matrix",
+        title: "Unclone vs Clone Matrix",
         icon: "fa-solid fa-arrows-left-right",
         readTime: "2 min read",
         shortDesc:
-          "Side-by-side breakdown of features, update cycles, and packaging.",
+          "Side-by-side breakdown of Unclone and Clone APK variants.",
         content: `
-          <h2>Choosing Your Track</h2>
-          <p>Both tracks share unlocked Developer Options and Document Provider config access. Pick the track that matches what you prioritize.</p>
-
-          <div class="wiki-callout info">
-            <div class="wiki-callout-icon">${faIcon("fa-solid fa-paw")}</div>
-            <p><strong>Summary:</strong> Use <strong>PawGram CI</strong> for the newest automated Instagram bases and fast CI drops. Use <strong>PawGram X</strong> for Ad Removal, Ghost Mode, Material icons, iOS emojis, and Clone support.</p>
-          </div>
+          <h2>Choosing Your Variant</h2>
+          <p>Both variants include the same active patches and require Android 9.0+ (<code>minSdkVersion 28</code>). Pick the package type that matches how you want it installed.</p>
 
           <div style="margin: 2rem 0;">
             ${renderComparisonTableHtml()}
@@ -1584,9 +1590,9 @@ const wikiCategories = {
     icon: "fa-solid fa-compass",
     badge: "Help & Documentation",
     color: "var(--ig-blue)",
-    tagline: "Config installation steps and frequently asked questions.",
+    tagline: "Config import steps and frequently asked questions.",
     description:
-      "Learn how to back up and apply mc_overrides.json configs and resolve common installation questions.",
+      "Learn how to back up and apply mc_overrides.json configs and resolve common install questions.",
     articles: [
       {
         id: "config-guide",
@@ -1594,31 +1600,21 @@ const wikiCategories = {
         icon: "fa-solid fa-file-lines",
         readTime: "3 min read",
         shortDesc:
-          "Step-by-step guide to importing mc_overrides.json via Document Provider.",
+          "Step-by-step guide to importing mc_overrides.json via Document Provider or in-app settings.",
         content: `
-          <h2>Step-by-Step Instructions</h2>
-          <p>Follow these steps to apply a custom Metaconfig overrides file on PawGram CI or PawGram X.</p>
+          <h2>Using the PawGram Menu</h2>
+          <p>Long-press the <strong>Home icon</strong>, open <strong>PawGram &rarr; Config File Settings &rarr; Import / export backup</strong>, select your JSON file, and tap <strong>Restart app</strong>. You can also restore bundled defaults from the same screen.</p>
 
-          <h3>1. Download Your Preset</h3>
-          <p>Save your desired config JSON file to your device (typically inside <em>Downloads</em>).</p>
-
-          <h3>2. Open Document Provider</h3>
-          <p>Open Android's built-in <strong>Files</strong> app (or <strong>Material Files</strong>) and select the <strong>PawGram / Instagram</strong> storage provider in the sidebar.</p>
-
-          <h3>3. Navigate to the MobileConfig Folder</h3>
-          <div class="wiki-code-block">data &rarr; files &rarr; mobileconfig</div>
-
-          <h3>4. Replace &amp; Rename</h3>
-          <p>Delete or back up any existing file in that folder, paste your preset, and rename it to:</p>
-          <div class="wiki-code-block">mc_overrides.json</div>
+          <h2>Using Document Provider</h2>
+          <p>Open Android's built-in <strong>Files</strong> app (or <strong>Material Files</strong>) and select the <strong>PawGram / Instagram</strong> storage provider in the sidebar, then navigate to:</p>
+          <div class="wiki-code-block">data &rarr; files &rarr; mobileconfig &rarr; mc_overrides.json</div>
 
           <div class="wiki-callout orange">
             <div class="wiki-callout-icon">${faIcon("fa-solid fa-triangle-exclamation")}</div>
-            <p><strong>Backup Tip:</strong> Always copy out your existing <code>mc_overrides.json</code> before switching between PawGram CI and PawGram X.</p>
+            <p><strong>Backup Tip:</strong> Always export your active <code>mc_overrides.json</code> before uninstalling an older build signed with a previous certificate.</p>
           </div>
 
-          <h3>5. Force Stop &amp; Reopen</h3>
-          <p>Open Android App Info for PawGram, tap <strong>Force Stop</strong>, and launch PawGram again to load the updated flags.</p>
+          <p>After replacing the file manually, open Android App Info for PawGram, tap <strong>Force Stop</strong>, and reopen the app.</p>
         `,
       },
       {
@@ -1627,24 +1623,24 @@ const wikiCategories = {
         icon: "fa-solid fa-circle-question",
         readTime: "3 min read",
         shortDesc:
-          "Answers about CI vs X, Unclone installs, Developer Options, and safety.",
+          "Answers about signing key migration, Clone vs Unclone, requirements, and builds.",
         content: `
           <h2>Common Questions</h2>
 
-          <h3>What is the difference between PawGram CI and PawGram X?</h3>
-          <p><strong>PawGram CI</strong> delivers frequent automated Unclone builds with Developer Options and Document Provider unlocked. <strong>PawGram X</strong> adds Ad Removal, Ghost Mode, Material icons, native iOS emojis, and Clone + Unclone packaging.</p>
+          <h3>Why do I need to uninstall v8.0 before installing the new release?</h3>
+          <p>Unified releases (such as <code>pawgram-ci-v1.0.0</code> onward) are signed with the dedicated PawGram certificate (<code>SHA-256: bf717ea6646025e2941ae8f214fa0e308291d4679f01ed4d575c1f6da7fa6ae3</code>). Back up your custom <code>mc_overrides.json</code>, uninstall the older build once, and install the new APK. Future releases signed with this certificate update in place.</p>
 
-          <h3>Why did PawGram CI fail to install over Play Store Instagram?</h3>
-          <p>Because PawGram CI ships as an Unclone build (<code>com.instagram.android</code>) signed with a different key. Back up your config and uninstall official Instagram before installing CI.</p>
+          <h3>Which Android version and ABI do I need?</h3>
+          <p>PawGram requires <strong>Android 9.0+</strong> (<code>minSdkVersion 28</code>). Choose <code>arm64-v8a</code> on most modern 64-bit phones, or <code>armeabi-v7a</code> only on 32-bit devices.</p>
 
-          <h3>Why are iOS emojis and Clone builds missing from recent CI releases?</h3>
-          <p>Both features are temporarily paused on the automated CI track while patcher stability is restored. Use PawGram X if you rely on iOS emojis or Clone builds.</p>
+          <h3>What is the difference between Unclone and Clone?</h3>
+          <p><strong>Unclone</strong> (<code>com.instagram.android</code>) replaces official Instagram so system links open directly in PawGram. <strong>Clone</strong> (<code>paw.instagram.android</code>) installs side by side with launcher label <strong>PawGram</strong> and isolated data.</p>
 
-          <h3>How do I open Developer Options?</h3>
-          <p>Long-press the <strong>Home icon</strong> on the bottom navigation bar to open Developer Options and Metaconfig settings.</p>
+          <h3>How do I open the PawGram menu and Developer Options?</h3>
+          <p>Long-press the <strong>Home icon</strong> in the bottom navigation bar to open the quick sheet, PawGram Settings, and Developer Options.</p>
 
-          <h3>Will using PawGram get my account banned?</h3>
-          <p>PawGram focuses strictly on client-side UI, privacy, and configuration patches (ad suppression, Ghost Mode, iOS emojis, Developer Options). It does not automate follows, likes, or scraping.</p>
+          <h3>Where are releases built?</h3>
+          <p>Releases are built inside <a href="https://github.com/pawjects/PawGram" target="_blank" rel="noopener">pawjects/PawGram</a> via manual dispatch of <code>.github/workflows/build-pawgram-ci.yml</code> using the repository-tracked signing key and built-in <code>GITHUB_TOKEN</code>.</p>
         `,
       },
     ],
@@ -1693,51 +1689,41 @@ function renderComparisonTableHtml() {
         <table style="width: 100%; min-width: 560px; border-collapse: collapse; text-align: center;">
             <thead style="background: var(--bg); border-bottom: 1px solid var(--border);">
                 <tr>
-                    <th style="padding: 14px 18px; text-align: left; font-size: 0.9rem; color: var(--text);">Capability</th>
-                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-bolt", "", "color: var(--accent); font-size: 15px;")} PawGram CI (Unclone)</th>
-                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-paw", "", "color: var(--accent); font-size: 15px;")} PawGram X</th>
+                    <th style="padding: 14px 18px; text-align: left; font-size: 0.9rem; color: var(--text);">Property</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-paw", "", "color: var(--accent); font-size: 15px;")} Unclone</th>
+                    <th style="padding: 14px 18px; font-size: 0.9rem; color: var(--text);">${faIcon("fa-solid fa-copy", "", "color: var(--accent); font-size: 15px;")} Clone</th>
                 </tr>
             </thead>
             <tbody style="font-size: 0.88rem;">
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Update Track</td>
-                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Frequent CI Updates</td>
-                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Regular Full Releases</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Package Name</td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;"><code>com.instagram.android</code></td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;"><code>paw.instagram.android</code></td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Developer Options Unlocked</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Launcher Label</td>
+                    <td style="padding: 13px 18px; color: var(--text);">Instagram</td>
+                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">PawGram (adaptive icon)</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Document Provider (Config Folder)</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ad Removal</td>
-                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Side-by-Side with Stock</td>
+                    <td style="padding: 13px 18px; color: var(--muted);">Replaces stock</td>
                     <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Ghost Mode (DMs &amp; Stories)</td>
-                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Core Patches (AMOLED, Ads, Snooze, Dev, Menu)</td>
+                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                     <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
                 </tr>
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Material Icons</td>
-                    <td style="padding: 13px 18px; color: var(--muted);">—</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
-                </tr>
-                <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Native iOS Emojis</td>
-                    <td style="padding: 13px 18px; color: var(--warn); font-size: 0.8rem;">Temp. paused</td>
-                    <td style="padding: 13px 18px; color: var(--success);">${faIcon("fa-solid fa-check", "", "font-size: 15px;")}</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Architectures</td>
+                    <td style="padding: 13px 18px; color: var(--text);"><code>arm64-v8a</code> / <code>armeabi-v7a</code></td>
+                    <td style="padding: 13px 18px; color: var(--text);"><code>arm64-v8a</code> / <code>armeabi-v7a</code></td>
                 </tr>
                 <tr>
-                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Package Options</td>
-                    <td style="padding: 13px 18px; color: var(--muted);">Unclone Only</td>
-                    <td style="padding: 13px 18px; color: var(--text); font-weight: 600;">Clone &amp; Unclone</td>
+                    <td style="padding: 13px 18px; text-align: left; color: var(--muted); font-weight: 500;">Minimum Android</td>
+                    <td style="padding: 13px 18px; color: var(--text);">Android 9.0+ (SDK 28)</td>
+                    <td style="padding: 13px 18px; color: var(--text);">Android 9.0+ (SDK 28)</td>
                 </tr>
             </tbody>
         </table>
@@ -1952,9 +1938,9 @@ function renderWikiHub() {
 
     <section class="features">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-          <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram CI</h2>
+          <h2 class="section-title fade-up" style="margin-bottom: 0;">Getting Started</h2>
           <a href="${appHref("/wiki/ci")}" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
-            View All CI Articles ${faIcon("fa-solid fa-arrow-right")}
+            View All Setup Guides ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
         <div class="grid">
@@ -1964,9 +1950,9 @@ function renderWikiHub() {
 
     <section class="features">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-          <h2 class="section-title fade-up" style="margin-bottom: 0;">PawGram X</h2>
+          <h2 class="section-title fade-up" style="margin-bottom: 0;">Patches &amp; Features</h2>
           <a href="${appHref("/wiki/x")}" class="btn btn-secondary fade-up" style="font-size: 0.88rem; padding: 10px 18px;">
-            View All X Articles ${faIcon("fa-solid fa-arrow-right")}
+            View All Patch Docs ${faIcon("fa-solid fa-arrow-right")}
           </a>
         </div>
         <div class="grid">
@@ -1975,7 +1961,7 @@ function renderWikiHub() {
     </section>
 
     <section class="features">
-        <h2 class="section-title fade-up">Track Comparison</h2>
+        <h2 class="section-title fade-up">Variant Comparison</h2>
         ${renderComparisonTableHtml()}
     </section>
 
@@ -2349,7 +2335,7 @@ function updateNavActiveState(fullRoute) {
   }
 
   const titleMap = {
-    home: "Android Instagram Client (CI & X)",
+    home: "Modified Instagram Client for Android",
     features: "Features",
     download: "Download",
   };
