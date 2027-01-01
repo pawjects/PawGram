@@ -6,13 +6,13 @@
     <title>PawGram</title>
     <script>
       (function () {
-        var knownRoutes = { home: 1, features: 1, wiki: 1, download: 1 };
+        var knownRoutes = { home: 1, features: 1, wiki: 1, download: 1, "index.html": 1, "404.html": 1 };
         var host = window.location.hostname || "";
         var path = window.location.pathname || "/";
         var base = "/";
-        if (host.endsWith(".github.io")) {
-          var firstSeg = path.split("/").filter(Boolean)[0] || "";
-          if (firstSeg && !knownRoutes[firstSeg.toLowerCase()]) {
+        var firstSeg = path.split("/").filter(Boolean)[0] || "";
+        if (firstSeg && !knownRoutes[firstSeg.toLowerCase()]) {
+          if (host.endsWith(".github.io") || path.indexOf("/", 1) !== -1) {
             base = "/" + firstSeg + "/";
           }
         }
