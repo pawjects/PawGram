@@ -1103,6 +1103,730 @@ function renderCiChangelogListHtml(releases, limit = 10) {
   `;
 }
 
+function createReleaseMdTokenFactory(source) {
+  let prefix = "\uE000PGRM";
+  while (source.includes(prefix)) {
+    prefix += "X";
+  }
+  const suffix = "\uE001";
+  const entries = [];
+  return {
+    save(html) {
+      const token = `${prefix}${entries.length}${suffix}`;
+      entries.push(html);
+      return token;
+    },
+    restore(text) {
+      let out = text;
+      for (let i = entries.length - 1; i >= 0; i -= 1) {
+        const token = `${prefix}${i}${suffix}`;
+        out = out.split(token).join(entries[i]);
+      }
+      return out;
+    },
+  };
+}
+
+function decodeMinimalHtmlEntities(str) {
+  return String(str)
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function sanitizeReleaseUrl(rawUrl, options = {}) {
+  const allowMailto = !options.image;
+  const allowHash = !options.image;
+  const candidate = String(rawUrl || "").trim();
+  if (!candidate) return null;
+  if (/[\u0000-\u001f\u007f\s]/.test(candidate)) return null;
+  if (
+    candidate.startsWith("//") ||
+    candidate.startsWith("/\\") ||
+    candidate.startsWith("\\/")
+  ) {
+    return null;
+  }
+  if (allowHash && candidate.startsWith("#")) {
+    return { href: candidate, external: false };
+  }
+  if (candidate.startsWith("./")) {
+    return { href: candidate, external: false };
+  }
+  if (allowMailto && /^mailto:/i.test(candidate)) {
+    if (/^mailto:$/i.test(candidate)) return null;
+    return { href: candidate, external: false };
+  }
+  if (/^https?:\/\//i.test(candidate)) {
+    try {
+      const parsed = new URL(candidate);
+      if (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        parsed.hostname
+      ) {
+        return { href: candidate, external: true };
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function parseReleaseInlineCodeSpans(rawText, tokens) {
+  let out = "";
+  let i = 0;
+  while (i < rawText.length) {
+    if (rawText[i] !== "`") {
+      out += rawText[i];
+      i += 1;
+      continue;
+    }
+    let tickCount = 0;
+    while (i + tickCount < rawText.length && rawText[i + tickCount] === "`") {
+      tickCount += 1;
+    }
+    const fence = rawText.slice(i, i + tickCount);
+    let searchFrom = i + tickCount;
+    let closeIdx = -1;
+    while (searchFrom < rawText.length) {
+      const idx = rawText.indexOf(fence, searchFrom);
+      if (idx === -1) break;
+      const beforeChar = idx > 0 ? rawText[idx - 1] : "";
+      const afterChar =
+        idx + tickCount < rawText.length ? rawText[idx + tickCount] : "";
+      if (beforeChar !== "`" && afterChar !== "`") {
+        closeIdx = idx;
+        break;
+      }
+      searchFrom = idx + 1;
+    }
+    if (closeIdx === -1) {
+      out += fence;
+      i += tickCount;
+      continue;
+    }
+    let code = rawText.slice(i + tickCount, closeIdx);
+    if (
+      code.length >= 2 &&
+      code.startsWith(" ") &&
+      code.endsWith(" ") &&
+      code.trim().length > 0
+    ) {
+      code = code.slice(1, -1);
+    }
+    out += tokens.save(`<code>${escapeHtml(code)}</code>`);
+    i = closeIdx + tickCount;
+  }
+  return out;
+}
+
+function extractReleaseLinkDest(text, openParenIdx) {
+  let i = openParenIdx + 1;
+  while (i < text.length && (text[i] === " " || text[i] === "\t")) i += 1;
+  if (i >= text.length) return null;
+
+  // Optional angle-bracket destination: <https://...> (escaped as &lt;...&gt;)
+  if (text.startsWith("&lt;", i)) {
+    const endAngle = text.indexOf("&gt;", i + 4);
+    if (endAngle === -1) return null;
+    const rawDest = text.slice(i + 4, endAngle);
+    let j = endAngle + 4;
+    while (j < text.length && (text[j] === " " || text[j] === "\t")) j += 1;
+    if (text.startsWith("&quot;", j) || text.startsWith("&#39;", j)) {
+      const quote = text.startsWith("&quot;", j) ? "&quot;" : "&#39;";
+      const endQuote = text.indexOf(quote, j + quote.length);
+      if (endQuote === -1) return null;
+      j = endQuote + quote.length;
+      while (j < text.length && (text[j] === " " || text[j] === "\t")) j += 1;
+    }
+    if (text[j] !== ")") return null;
+    return { url: rawDest, endIndex: j + 1 };
+  }
+
+  let depth = 0;
+  let urlStart = i;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\\" && i + 1 < text.length) {
+      i += 2;
+      continue;
+    }
+    if (ch === "(") {
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === ")") {
+      if (depth === 0) {
+        return { url: text.slice(urlStart, i), endIndex: i + 1 };
+      }
+      depth -= 1;
+      i += 1;
+      continue;
+    }
+    if (ch === " " || ch === "\t") {
+      const rawDest = text.slice(urlStart, i);
+      let j = i;
+      while (j < text.length && (text[j] === " " || text[j] === "\t")) j += 1;
+      if (text.startsWith("&quot;", j) || text.startsWith("&#39;", j)) {
+        const quote = text.startsWith("&quot;", j) ? "&quot;" : "&#39;";
+        const endQuote = text.indexOf(quote, j + quote.length);
+        if (endQuote === -1) return null;
+        j = endQuote + quote.length;
+        while (j < text.length && (text[j] === " " || text[j] === "\t")) j += 1;
+      }
+      if (text[j] === ")") {
+        return { url: rawDest, endIndex: j + 1 };
+      }
+      return null;
+    }
+    i += 1;
+  }
+  return null;
+}
+
+function findMatchingCloseBracket(text, openBracketIdx) {
+  let depth = 0;
+  for (let i = openBracketIdx; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\\" && i + 1 < text.length) {
+      i += 1;
+      continue;
+    }
+    if (ch === "[") depth += 1;
+    else if (ch === "]") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function parseReleaseLinksAndImages(escapedText, tokens) {
+  let out = "";
+  let i = 0;
+  while (i < escapedText.length) {
+    const isImage =
+      escapedText[i] === "!" && escapedText[i + 1] === "[";
+    const isLink = escapedText[i] === "[";
+    if (!isImage && !isLink) {
+      out += escapedText[i];
+      i += 1;
+      continue;
+    }
+    const openBracket = isImage ? i + 1 : i;
+    const closeBracket = findMatchingCloseBracket(escapedText, openBracket);
+    if (closeBracket === -1 || escapedText[closeBracket + 1] !== "(") {
+      out += escapedText[i];
+      i += 1;
+      continue;
+    }
+    const dest = extractReleaseLinkDest(escapedText, closeBracket + 1);
+    if (!dest) {
+      out += escapedText[i];
+      i += 1;
+      continue;
+    }
+    const rawLabel = escapedText.slice(openBracket + 1, closeBracket);
+    const decodedUrl = decodeMinimalHtmlEntities(dest.url).replace(
+      /\\([()])/g,
+      "$1",
+    );
+    if (isImage) {
+      const safeImg = sanitizeReleaseUrl(decodedUrl, { image: true });
+      if (safeImg) {
+        out += tokens.save(
+          `<img src="${escapeHtml(safeImg.href)}" alt="${rawLabel}" loading="lazy" />`,
+        );
+      } else {
+        out += rawLabel;
+      }
+      i = dest.endIndex;
+      continue;
+    }
+    const safeLink = sanitizeReleaseUrl(decodedUrl);
+    if (safeLink) {
+      const attrs = safeLink.external
+        ? ' target="_blank" rel="noopener noreferrer"'
+        : "";
+      const openTok = tokens.save(
+        `<a href="${escapeHtml(safeLink.href)}"${attrs}>`,
+      );
+      const closeTok = tokens.save("</a>");
+      const inner = parseReleaseLinksAndImages(rawLabel, tokens);
+      out += `${openTok}${inner}${closeTok}`;
+    } else {
+      out += parseReleaseLinksAndImages(rawLabel, tokens);
+    }
+    i = dest.endIndex;
+  }
+  return out;
+}
+
+function parseReleaseBareAutolinks(text, tokens) {
+  return text.replace(
+    /(^|[\s(>[;\uE000-\uE001])(https?:\/\/[^\s<\uE000\uE001]+)/g,
+    (fullMatch, lead, rawCandidate) => {
+      let url = rawCandidate;
+      let trailing = "";
+      const trailingEntities = ["&quot;", "&#39;", "&lt;", "&gt;"];
+      let trimmed = true;
+      while (trimmed && url.length > 0) {
+        trimmed = false;
+        for (const ent of trailingEntities) {
+          if (url.endsWith(ent)) {
+            url = url.slice(0, -ent.length);
+            trailing = ent + trailing;
+            trimmed = true;
+            break;
+          }
+        }
+        if (trimmed) continue;
+        const last = url[url.length - 1];
+        if (".,;:!?".includes(last)) {
+          url = url.slice(0, -1);
+          trailing = last + trailing;
+          trimmed = true;
+          continue;
+        }
+        if (last === ")") {
+          const opens = (url.match(/\(/g) || []).length;
+          const closes = (url.match(/\)/g) || []).length;
+          if (closes > opens) {
+            url = url.slice(0, -1);
+            trailing = ")" + trailing;
+            trimmed = true;
+            continue;
+          }
+        }
+        if (last === "]") {
+          const opens = (url.match(/\[/g) || []).length;
+          const closes = (url.match(/\]/g) || []).length;
+          if (closes > opens) {
+            url = url.slice(0, -1);
+            trailing = "]" + trailing;
+            trimmed = true;
+          }
+        }
+      }
+      const decoded = decodeMinimalHtmlEntities(url);
+      const safe = sanitizeReleaseUrl(decoded);
+      if (!safe) return fullMatch;
+      const tok = tokens.save(
+        `<a href="${escapeHtml(safe.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(decoded)}</a>`,
+      );
+      return `${lead}${tok}${trailing}`;
+    },
+  );
+}
+
+function isReleaseWordOrUnderscore(ch) {
+  return Boolean(ch && /[A-Za-z0-9_]/.test(ch));
+}
+
+function replaceDelimitedEmphasis(text, marker, openTag, closeTag, wordSafe) {
+  const len = marker.length;
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (!text.startsWith(marker, i)) {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+    const prevCh = i > 0 ? text[i - 1] : "";
+    const afterOpen = text[i + len] || "";
+    if (
+      !afterOpen ||
+      /\s/.test(afterOpen) ||
+      (wordSafe && isReleaseWordOrUnderscore(prevCh)) ||
+      (len === 1 && text[i + 1] === marker)
+    ) {
+      out += marker;
+      i += len;
+      continue;
+    }
+    let searchFrom = i + len;
+    let closeIdx = -1;
+    while (searchFrom < text.length) {
+      const idx = text.indexOf(marker, searchFrom);
+      if (idx === -1) break;
+      const beforeClose = text[idx - 1] || "";
+      const afterClose = text[idx + len] || "";
+      const validMarkerBoundary =
+        len !== 1 || (beforeClose !== marker && afterClose !== marker);
+      if (
+        validMarkerBoundary &&
+        beforeClose &&
+        !/\s/.test(beforeClose) &&
+        (!wordSafe || !isReleaseWordOrUnderscore(afterClose))
+      ) {
+        closeIdx = idx;
+        break;
+      }
+      searchFrom = idx + 1;
+    }
+    if (closeIdx === -1) {
+      out += marker;
+      i += len;
+      continue;
+    }
+    const inner = text.slice(i + len, closeIdx);
+    out += `${openTag}${inner}${closeTag}`;
+    i = closeIdx + len;
+  }
+  return out;
+}
+
+function renderReleaseInlineMarkdown(rawText) {
+  const input = String(rawText || "");
+  if (!input) return "";
+  const tokens = createReleaseMdTokenFactory(input);
+
+  // 1. Protect inline code spans first (escaped, untouched by emphasis/links)
+  let out = parseReleaseInlineCodeSpans(input, tokens);
+
+  // 2. Escape all remaining raw HTML before any Markdown syntax conversion
+  out = escapeHtml(out);
+
+  // 3. Links and images (strict URL scheme allowlist, tokens protect hrefs)
+  out = parseReleaseLinksAndImages(out, tokens);
+
+  // 4. Bare http:// and https:// autolinks
+  out = parseReleaseBareAutolinks(out, tokens);
+
+  // 5. Strikethrough & emphasis (underscore rules preserve APK filenames)
+  out = replaceDelimitedEmphasis(out, "~~", "<del>", "</del>", false);
+  out = replaceDelimitedEmphasis(out, "***", "<strong><em>", "</em></strong>", false);
+  out = replaceDelimitedEmphasis(out, "___", "<strong><em>", "</em></strong>", true);
+  out = replaceDelimitedEmphasis(out, "**", "<strong>", "</strong>", false);
+  out = replaceDelimitedEmphasis(out, "__", "<strong>", "</strong>", true);
+  out = replaceDelimitedEmphasis(out, "*", "<em>", "</em>", false);
+  out = replaceDelimitedEmphasis(out, "_", "<em>", "</em>", true);
+
+  // 6. Restore protected tokens
+  return tokens.restore(out);
+}
+
+function splitGfmTableRow(line) {
+  const cells = [];
+  let current = "";
+  let inBackticks = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === "\\" && i + 1 < line.length && line[i + 1] === "|") {
+      current += "|";
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      let run = 1;
+      while (i + run < line.length && line[i + run] === "`") run += 1;
+      if (inBackticks === 0) inBackticks = run;
+      else if (inBackticks === run) inBackticks = 0;
+      current += line.slice(i, i + run);
+      i += run - 1;
+      continue;
+    }
+    if (ch === "|" && inBackticks === 0) {
+      cells.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current);
+  if (cells.length > 0 && cells[0].trim() === "" && line.trimStart().startsWith("|")) {
+    cells.shift();
+  }
+  if (
+    cells.length > 0 &&
+    cells[cells.length - 1].trim() === "" &&
+    /(^|[^\\])\|\s*$/.test(line)
+  ) {
+    cells.pop();
+  }
+  return cells.map((c) => c.trim());
+}
+
+function parseGfmTableAlignments(separatorLine, expectedCols) {
+  if (!separatorLine || !separatorLine.includes("|")) return null;
+  const cells = splitGfmTableRow(separatorLine);
+  if (!cells.length || cells.length !== expectedCols) return null;
+  const alignments = [];
+  for (const cell of cells) {
+    if (!/^:?-{1,}:?$/.test(cell)) return null;
+    const left = cell.startsWith(":");
+    const right = cell.endsWith(":");
+    if (left && right) alignments.push("center");
+    else if (right) alignments.push("right");
+    else if (left) alignments.push("left");
+    else alignments.push("");
+  }
+  return alignments;
+}
+
+function isReleaseHorizontalRule(line) {
+  return /^ {0,3}(?:(\*[ \t]*){3,}|(-[ \t]*){3,}|(_[ \t]*){3,})$/.test(line);
+}
+
+function matchReleaseListItem(line) {
+  const ulMatch = line.match(/^([ \t]*)([-*+])[ \t]+(.*)$/);
+  const olMatch = !ulMatch ? line.match(/^([ \t]*)(\d+)[.)][ \t]+(.*)$/) : null;
+  const match = ulMatch || olMatch;
+  if (!match) return null;
+  const indent = match[1].replace(/\t/g, "  ").length;
+  const ordered = Boolean(olMatch);
+  const start = ordered ? Math.max(0, parseInt(match[2], 10) || 1) : 1;
+  let content = match[3];
+  let task = null;
+  const taskMatch = content.match(/^\[([ xX])\][ \t]+(.*)$/);
+  if (taskMatch) {
+    task = { checked: taskMatch[1].toLowerCase() === "x" };
+    content = taskMatch[2];
+  }
+  return { indent, ordered, start, content, task };
+}
+
+function isReleaseBlockStart(lines, idx) {
+  const line = lines[idx];
+  if (!line || !line.trim()) return true;
+  if (/^ {0,3}(`{3,}|~{3,})/.test(line)) return true;
+  if (/^ {0,3}#{1,6}(?:[ \t]+|$)/.test(line)) return true;
+  if (isReleaseHorizontalRule(line)) return true;
+  if (/^ {0,3}>/.test(line)) return true;
+  if (matchReleaseListItem(line)) return true;
+  if (line.includes("|") && idx + 1 < lines.length) {
+    const headerCells = splitGfmTableRow(line);
+    if (
+      headerCells.length > 0 &&
+      parseGfmTableAlignments(lines[idx + 1], headerCells.length)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseReleaseList(lines, startIdx, baseIndent) {
+  const first = matchReleaseListItem(lines[startIdx]);
+  const tag = first.ordered ? "ol" : "ul";
+  const startAttr =
+    first.ordered && first.start !== 1 ? ` start="${first.start}"` : "";
+  const items = [];
+  let i = startIdx;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      let nextIdx = i + 1;
+      while (nextIdx < lines.length && !lines[nextIdx].trim()) nextIdx += 1;
+      const nextItem =
+        nextIdx < lines.length ? matchReleaseListItem(lines[nextIdx]) : null;
+      if (
+        nextItem &&
+        nextItem.indent === baseIndent &&
+        nextItem.ordered === first.ordered
+      ) {
+        i = nextIdx;
+        continue;
+      }
+      break;
+    }
+
+    const item = matchReleaseListItem(line);
+    if (!item || item.indent !== baseIndent || item.ordered !== first.ordered) {
+      break;
+    }
+
+    const contentLines = [item.content];
+    const nestedBlocks = [];
+    i += 1;
+
+    while (i < lines.length) {
+      const next = lines[i];
+      if (!next.trim()) break;
+      const nextItem = matchReleaseListItem(next);
+      if (nextItem) {
+        if (nextItem.indent > baseIndent) {
+          const nested = parseReleaseList(lines, i, nextItem.indent);
+          nestedBlocks.push(nested.html);
+          i = nested.nextIndex;
+          continue;
+        }
+        break;
+      }
+      if (
+        /^ {0,3}(`{3,}|~{3,})/.test(next) ||
+        /^ {0,3}#{1,6}(?:[ \t]+|$)/.test(next) ||
+        isReleaseHorizontalRule(next) ||
+        /^ {0,3}>/.test(next)
+      ) {
+        break;
+      }
+      const nextIndent = next.match(/^[ \t]*/)[0].replace(/\t/g, "  ").length;
+      if (nextIndent > baseIndent && nestedBlocks.length === 0) {
+        contentLines.push(next.trim());
+        i += 1;
+        continue;
+      }
+      break;
+    }
+
+    const renderedText = contentLines
+      .map((l) => renderReleaseInlineMarkdown(l))
+      .join("<br>");
+    const nestedHtml = nestedBlocks.join("");
+    if (item.task) {
+      const checkedAttr = item.task.checked ? " checked" : "";
+      items.push(
+        `<li class="dl-md-task-item"><input type="checkbox" disabled${checkedAttr} /><span>${renderedText}</span>${nestedHtml}</li>`,
+      );
+    } else {
+      items.push(`<li>${renderedText}${nestedHtml}</li>`);
+    }
+  }
+
+  return {
+    html: `<${tag}${startAttr}>${items.join("")}</${tag}>`,
+    nextIndex: i,
+  };
+}
+
+function renderReleaseMarkdownBlocks(text) {
+  const lines = text.split("\n");
+  const blocks = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+
+    // Fenced code block (``` or ~~~)
+    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})([^\n]*)$/);
+    if (fenceMatch) {
+      const fenceChar = fenceMatch[1][0];
+      const fenceLen = fenceMatch[1].length;
+      const langRaw = (fenceMatch[2] || "").trim().split(/\s+/)[0] || "";
+      const langAttr = /^[a-zA-Z0-9_+-]+$/.test(langRaw)
+        ? ` class="language-${escapeHtml(langRaw)}"`
+        : "";
+      const codeLines = [];
+      i += 1;
+      const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}[ \\t]*$`);
+      while (i < lines.length && !closeRe.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push(`<pre><code${langAttr}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+      continue;
+    }
+
+    // Horizontal rule
+    if (isReleaseHorizontalRule(line)) {
+      blocks.push("<hr />");
+      i += 1;
+      continue;
+    }
+
+    // ATX heading (# to ######)
+    const headingMatch = line.match(/^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const content = (headingMatch[2] || "").replace(/[ \t]+#+$/, "");
+      blocks.push(`<h${level}>${renderReleaseInlineMarkdown(content)}</h${level}>`);
+      i += 1;
+      continue;
+    }
+
+    // Blockquote (> ...)
+    if (/^ {0,3}>/.test(line)) {
+      const quoteLines = [];
+      while (i < lines.length && /^ {0,3}>/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^ {0,3}> ?/, ""));
+        i += 1;
+      }
+      blocks.push(`<blockquote>${renderReleaseMarkdownBlocks(quoteLines.join("\n"))}</blockquote>`);
+      continue;
+    }
+
+    // GFM Table
+    if (line.includes("|") && i + 1 < lines.length) {
+      const headerCells = splitGfmTableRow(line);
+      const alignments = parseGfmTableAlignments(lines[i + 1], headerCells.length);
+      if (headerCells.length > 0 && alignments) {
+        const theadCells = headerCells
+          .map((cell, colIdx) => {
+            const alignClass = alignments[colIdx]
+              ? ` class="dl-md-align-${alignments[colIdx]}"`
+              : "";
+            return `<th${alignClass}>${renderReleaseInlineMarkdown(cell)}</th>`;
+          })
+          .join("");
+        const bodyRows = [];
+        i += 2;
+        while (i < lines.length) {
+          const rowLine = lines[i];
+          if (!rowLine.trim() || !rowLine.includes("|")) break;
+          if (
+            /^ {0,3}(`{3,}|~{3,})/.test(rowLine) ||
+            /^ {0,3}#{1,6}(?:[ \t]+|$)/.test(rowLine) ||
+            /^ {0,3}>/.test(rowLine)
+          ) {
+            break;
+          }
+          const rawCells = splitGfmTableRow(rowLine);
+          const tds = headerCells
+            .map((_, colIdx) => {
+              const alignClass = alignments[colIdx]
+                ? ` class="dl-md-align-${alignments[colIdx]}"`
+                : "";
+              const val = colIdx < rawCells.length ? rawCells[colIdx] : "";
+              return `<td${alignClass}>${renderReleaseInlineMarkdown(val)}</td>`;
+            })
+            .join("");
+          bodyRows.push(`<tr>${tds}</tr>`);
+          i += 1;
+        }
+        const tbodyHtml = bodyRows.length ? `<tbody>${bodyRows.join("")}</tbody>` : "";
+        blocks.push(
+          `<div class="dl-md-table-scroll"><table><thead><tr>${theadCells}</tr></thead>${tbodyHtml}</table></div>`,
+        );
+        continue;
+      }
+    }
+
+    // Ordered / unordered / task lists
+    const listItem = matchReleaseListItem(line);
+    if (listItem) {
+      const list = parseReleaseList(lines, i, listItem.indent);
+      blocks.push(list.html);
+      i = list.nextIndex;
+      continue;
+    }
+
+    // Paragraph (preserve single line breaks cleanly)
+    const paraLines = [];
+    while (i < lines.length) {
+      if (paraLines.length > 0 && isReleaseBlockStart(lines, i)) break;
+      paraLines.push(lines[i]);
+      i += 1;
+    }
+    blocks.push(
+      `<p>${paraLines.map((l) => renderReleaseInlineMarkdown(l)).join("<br>")}</p>`,
+    );
+  }
+
+  return blocks.join("");
+}
+
 function formatGitHubReleaseBody(rawBody) {
   const normalized = String(rawBody || "")
     .replace(/\r\n?/g, "\n")
@@ -1110,11 +1834,7 @@ function formatGitHubReleaseBody(rawBody) {
   if (!normalized) {
     return '<span class="dl-release-body-empty">No release notes provided for this build.</span>';
   }
-  const escaped = escapeHtml(normalized);
-  return escaped
-    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-    .replace(/\n/g, "<br>");
+  return renderReleaseMarkdownBlocks(normalized);
 }
 
 function getDownloadAssetDisplayLabel(asset) {
